@@ -1,7 +1,9 @@
-export type AjileyLocale = 'es' | 'pt' | 'en' | 'de';
+export const AJILEY_LOCALES = ['es', 'pt', 'en', 'de'] as const;
+export type AjileyLocale = (typeof AJILEY_LOCALES)[number];
 export type AjileySuitKey = 'copa' | 'oro' | 'ouro' | 'espada' | 'basto';
+export type CanonicalSuitKey = Exclude<AjileySuitKey, 'ouro'>;
 
-const SUIT_LABELS: Record<AjileyLocale, Record<'copa' | 'oro' | 'espada' | 'basto', string>> = {
+const SUIT_LABELS: Record<AjileyLocale, Record<CanonicalSuitKey, string>> = {
   es: {
     copa: 'Copas',
     oro: 'Oros',
@@ -28,13 +30,27 @@ const SUIT_LABELS: Record<AjileyLocale, Record<'copa' | 'oro' | 'espada' | 'bast
   },
 };
 
-export function formatSuit(suit: string, locale: AjileyLocale = 'es'): string {
+const CANONICAL_SUITS: ReadonlySet<CanonicalSuitKey> = new Set(['copa', 'oro', 'espada', 'basto']);
+
+function resolveLocale(locale?: string | null): AjileyLocale {
+  if (!locale) return 'es';
+  const normalized = locale.toLowerCase().trim() as AjileyLocale;
+  return AJILEY_LOCALES.includes(normalized) ? normalized : 'es';
+}
+
+export function toCanonicalSuit(suit?: string | null): CanonicalSuitKey | null {
+  if (!suit) return null;
   const normalized = suit.toLowerCase().trim();
-  const key = normalized === 'ouro' ? 'oro' : normalized;
-  if (key === 'copa' || key === 'oro' || key === 'espada' || key === 'basto') {
-    return SUIT_LABELS[locale]?.[key] ?? suit;
-  }
-  return suit;
+  const key = (normalized === 'ouro' ? 'oro' : normalized) as CanonicalSuitKey;
+  return CANONICAL_SUITS.has(key) ? key : null;
+}
+
+export function formatSuit(suit?: string | null, locale: AjileyLocale = 'es'): string {
+  const safeSuit = suit ?? '';
+  const key = toCanonicalSuit(safeSuit);
+  if (!key) return safeSuit;
+  const safeLocale = resolveLocale(locale);
+  return SUIT_LABELS[safeLocale]?.[key] ?? safeSuit;
 }
 
 export interface AjileyLocaleCopy {
@@ -218,7 +234,7 @@ export const AJILEY_LOCALE_COPY: Record<AjileyLocale, AjileyLocaleCopy> = {
     phaseBet3: '3.ª Rodada de Apostas (10 fichas)',
     phaseShowdown: 'Contagem Final',
     initialPrompt: 'Clique em "Nova Partida" para começar O Ajiley.',
-    instantAjileyBanner: '⭐ ¡¡¡ AJILEY 51 EXATOS !!! ⭐',
+    instantAjileyBanner: '⭐ AJILEY 51 EXATOS! ⭐',
     opponentAi: 'Oponente (IA)',
     cardsLabel: 'Cartas',
     handResultTitle: '🏆 Resultado da Mão',

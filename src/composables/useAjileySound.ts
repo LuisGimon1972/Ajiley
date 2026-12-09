@@ -1,14 +1,47 @@
-import { onUnmounted, type Ref } from 'vue';
+import { onUnmounted, watch, type Ref } from 'vue';
 
 export interface UseAjileySoundOptions {
   isMuted: Ref<boolean>;
+  isPaused?: Ref<boolean>;
 }
 
-export function useAjileySound({ isMuted }: UseAjileySoundOptions) {
+export function useAjileySound({ isMuted, isPaused }: UseAjileySoundOptions) {
   let audioCtx: AudioContext | null = null;
+  let isDisposed = false;
 
-  function ensureContext(): AudioContext | null {
-    if (isMuted.value || typeof window === 'undefined') return null;
+  function isAudioBlocked(): boolean {
+    if (isDisposed || typeof window === 'undefined') return true;
+    if (isMuted.value) return true;
+    if (isPaused?.value) return true;
+    return false;
+  }
+
+  async function syncAudioContextState(): Promise<void> {
+    if (!audioCtx || audioCtx.state === 'closed' || isDisposed) return;
+
+    try {
+      if (isMuted.value || isPaused?.value) {
+        if (audioCtx.state === 'running') {
+          await audioCtx.suspend();
+        }
+      } else if (audioCtx.state === 'suspended') {
+        await audioCtx.resume();
+      }
+    } catch {
+      // Ignora bloqueio antes de gesto do usuário ou transição de estado
+    }
+  }
+
+  watch(
+    [isMuted, ...(isPaused ? [isPaused] : [])],
+    () => {
+      void syncAudioContextState();
+    },
+    { immediate: true },
+  );
+
+  function getOrCreateContext(): AudioContext | null {
+    if (isAudioBlocked()) return null;
 
     const AudioContextClass =
       window.AudioContext ||
@@ -16,7 +49,7 @@ export function useAjileySound({ isMuted }: UseAjileySoundOptions) {
 
     if (!AudioContextClass) return null;
 
-    if (!audioCtx) {
+    if (!audioCtx || audioCtx.state === 'closed') {
       audioCtx = new AudioContextClass();
     }
 
@@ -37,7 +70,7 @@ export function useAjileySound({ isMuted }: UseAjileySoundOptions) {
     gainPeak = 0.12,
     delaySec = 0,
   ): void {
-    const ctx = ensureContext();
+    const ctx = getOrCreateContext();
     if (!ctx) return;
 
     const now = ctx.currentTime + delaySec;
@@ -113,6 +146,7 @@ export function useAjileySound({ isMuted }: UseAjileySoundOptions) {
   }
 
   onUnmounted(() => {
+    isDisposed = true;
     if (audioCtx && audioCtx.state !== 'closed') {
       void audioCtx.close().catch(() => {
         // Ignora erro ao fechar contexto

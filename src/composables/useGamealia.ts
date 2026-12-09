@@ -50,13 +50,12 @@ declare global {
   }
 }
 
+const SUPPORTED_LOCALES: ReadonlySet<SupportedLocale> = new Set(['es', 'pt', 'en', 'de']);
+
 export function normalizeLocale(raw?: string | null): SupportedLocale {
   if (!raw) return 'es';
-  const base = raw.toLowerCase().split(/[-_]/)[0] ?? 'es';
-  if (base === 'pt' || base === 'en' || base === 'de' || base === 'es') {
-    return base;
-  }
-  return 'es';
+  const base = (raw.toLowerCase().split(/[-_]/)[0] ?? 'es') as SupportedLocale;
+  return SUPPORTED_LOCALES.has(base) ? base : 'es';
 }
 
 function getSdk(): GamealiaSdkInstance | undefined {
@@ -68,7 +67,11 @@ export function useGamealia(callbacks: GamealiaCallbacks = {}): UseGamealiaRetur
   const locale = ref<SupportedLocale>('es');
   const isReady = ref(false);
 
+  let callbacksRef: GamealiaCallbacks = { ...callbacks };
   let sdkRef: GamealiaSdkInstance | undefined;
+  let boundSdk: GamealiaSdkInstance | undefined;
+  let isGameplayActive = false;
+
   let muteHandler: (() => void) | null = null;
   let unmuteHandler: (() => void) | null = null;
   let pauseHandler: (() => void) | null = null;
@@ -76,74 +79,82 @@ export function useGamealia(callbacks: GamealiaCallbacks = {}): UseGamealiaRetur
   let localeChangeHandler: ((payload: unknown) => void) | null = null;
   let messageListener: ((event: MessageEvent) => void) | null = null;
 
+  callbacksRef = { ...callbacks };
+
   function applyLocale(rawLocale?: string | null): void {
     if (rawLocale) {
       locale.value = normalizeLocale(rawLocale);
     }
   }
 
-  function bindEvents(sdk: GamealiaSdkInstance): void {
-    muteHandler = () => callbacks.onMute?.();
-    unmuteHandler = () => callbacks.onUnmute?.();
-    pauseHandler = () => callbacks.onPause?.();
-    resumeHandler = () => callbacks.onResume?.();
-    localeChangeHandler = (payload: unknown) => {
-      if (typeof payload === 'string') {
-        applyLocale(payload);
-        return;
-      }
-      if (payload && typeof payload === 'object') {
-        const data = payload as Exclude<LocaleChangePayload, string>;
-        applyLocale(data.locale ?? data.lang);
-      }
-    };
+  function handleMessagePayload(data: unknown): void {
+    if (!data || typeof data !== 'object') return;
+    const payload = data as Record<string, unknown>;
 
-    sdk.on?.('mute', muteHandler);
-    sdk.on?.('unmute', unmuteHandler);
-    sdk.on?.('pause', pauseHandler);
-    sdk.on?.('resume', resumeHandler);
-    sdk.on?.('localeChange', localeChangeHandler);
+    const rawLang =
+      typeof payload.locale === 'string'
+        ? payload.locale
+        : typeof payload.lang === 'string'
+          ? payload.lang
+          : undefined;
+    if (rawLang) {
+      applyLocale(rawLang);
+    }
 
-    if (typeof window !== 'undefined') {
-      messageListener = (event: MessageEvent) => {
-        const data = event.data;
-        if (!data || typeof data !== 'object') return;
+    const signal = payload.type ?? payload.action;
+    if (signal === 'mute') callbacksRef.onMute?.();
+    else if (signal === 'unmute') callbacksRef.onUnmute?.();
+    else if (signal === 'pause') callbacksRef.onPause?.();
+    else if (signal === 'resume') callbacksRef.onResume?.();
+  }
 
-        const payload = data as Record<string, unknown>;
-        if (typeof payload.locale === 'string') {
-          applyLocale(payload.locale);
-        } else if (typeof payload.lang === 'string') {
-          applyLocale(payload.lang);
+  function bindEvents(sdk?: GamealiaSdkInstance): void {
+    unbindEvents();
+
+    if (sdk && sdk !== boundSdk) {
+      boundSdk = sdk;
+      muteHandler = () => callbacksRef.onMute?.();
+      unmuteHandler = () => callbacksRef.onUnmute?.();
+      pauseHandler = () => callbacksRef.onPause?.();
+      resumeHandler = () => callbacksRef.onResume?.();
+      localeChangeHandler = (payload: unknown) => {
+        if (typeof payload === 'string') {
+          applyLocale(payload);
+          return;
         }
-
-        if (payload.type === 'mute' || payload.action === 'mute') {
-          callbacks.onMute?.();
-        } else if (payload.type === 'unmute' || payload.action === 'unmute') {
-          callbacks.onUnmute?.();
-        } else if (payload.type === 'pause' || payload.action === 'pause') {
-          callbacks.onPause?.();
-        } else if (payload.type === 'resume' || payload.action === 'resume') {
-          callbacks.onResume?.();
+        if (payload && typeof payload === 'object') {
+          const data = payload as Exclude<LocaleChangePayload, string>;
+          applyLocale(data.locale ?? data.lang);
         }
       };
 
+      sdk.on?.('mute', muteHandler);
+      sdk.on?.('unmute', unmuteHandler);
+      sdk.on?.('pause', pauseHandler);
+      sdk.on?.('resume', resumeHandler);
+      sdk.on?.('localeChange', localeChangeHandler);
+    }
+
+    if (typeof window !== 'undefined' && !messageListener) {
+      messageListener = (event: MessageEvent) => handleMessagePayload(event.data);
       window.addEventListener('message', messageListener);
     }
   }
 
   function unbindEvents(): void {
-    if (sdkRef) {
-      if (muteHandler) sdkRef.off?.('mute', muteHandler);
-      if (unmuteHandler) sdkRef.off?.('unmute', unmuteHandler);
-      if (pauseHandler) sdkRef.off?.('pause', pauseHandler);
-      if (resumeHandler) sdkRef.off?.('resume', resumeHandler);
-      if (localeChangeHandler) sdkRef.off?.('localeChange', localeChangeHandler);
+    if (boundSdk) {
+      if (muteHandler) boundSdk.off?.('mute', muteHandler);
+      if (unmuteHandler) boundSdk.off?.('unmute', unmuteHandler);
+      if (pauseHandler) boundSdk.off?.('pause', pauseHandler);
+      if (resumeHandler) boundSdk.off?.('resume', resumeHandler);
+      if (localeChangeHandler) boundSdk.off?.('localeChange', localeChangeHandler);
     }
 
     if (typeof window !== 'undefined' && messageListener) {
       window.removeEventListener('message', messageListener);
     }
 
+    boundSdk = undefined;
     muteHandler = null;
     unmuteHandler = null;
     pauseHandler = null;
@@ -152,42 +163,33 @@ export function useGamealia(callbacks: GamealiaCallbacks = {}): UseGamealiaRetur
     messageListener = null;
   }
 
+  function resolveFallbackLocale(): void {
+    if (typeof window === 'undefined') return;
+    const params = new URLSearchParams(window.location.search);
+    const queryLang = params.get('lang') ?? params.get('locale');
+    if (queryLang) {
+      applyLocale(queryLang);
+    } else if (navigator.language) {
+      applyLocale(navigator.language);
+    }
+  }
+
   async function init(): Promise<void> {
     sdkRef = getSdk();
+    bindEvents(sdkRef);
 
     if (sdkRef) {
-      bindEvents(sdkRef);
       try {
         const result = await sdkRef.init?.();
         const resolvedLocale =
           (result && typeof result === 'object' ? result.locale : undefined) ??
           sdkRef.getLocale?.();
-        applyLocale(resolvedLocale);
+        applyLocale(resolvedLocale ?? undefined);
       } catch {
-        // Falha silenciosa caso o SDK não responda em ambiente local
+        resolveFallbackLocale();
       }
-    } else if (typeof window !== 'undefined') {
-      const params = new URLSearchParams(window.location.search);
-      const queryLang = params.get('lang') ?? params.get('locale');
-      if (queryLang) {
-        applyLocale(queryLang);
-      } else if (navigator.language) {
-        applyLocale(navigator.language);
-      }
-
-      messageListener = (event: MessageEvent) => {
-        const data = event.data;
-        if (!data || typeof data !== 'object') return;
-        const payload = data as Record<string, unknown>;
-        if (typeof payload.locale === 'string') {
-          applyLocale(payload.locale);
-        } else if (typeof payload.lang === 'string') {
-          applyLocale(payload.lang);
-        }
-        if (payload.type === 'mute' || payload.action === 'mute') callbacks.onMute?.();
-        if (payload.type === 'unmute' || payload.action === 'unmute') callbacks.onUnmute?.();
-      };
-      window.addEventListener('message', messageListener);
+    } else {
+      resolveFallbackLocale();
     }
 
     isReady.value = true;
@@ -203,6 +205,8 @@ export function useGamealia(callbacks: GamealiaCallbacks = {}): UseGamealiaRetur
   }
 
   function gameplayStart(): void {
+    if (isGameplayActive) return;
+    isGameplayActive = true;
     try {
       sdkRef?.gameplay?.start?.();
     } catch {
@@ -211,6 +215,8 @@ export function useGamealia(callbacks: GamealiaCallbacks = {}): UseGamealiaRetur
   }
 
   function gameplayStop(): void {
+    if (!isGameplayActive) return;
+    isGameplayActive = false;
     try {
       sdkRef?.gameplay?.stop?.();
     } catch {
@@ -219,6 +225,7 @@ export function useGamealia(callbacks: GamealiaCallbacks = {}): UseGamealiaRetur
   }
 
   onUnmounted(() => {
+    gameplayStop();
     unbindEvents();
   });
 

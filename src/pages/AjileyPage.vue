@@ -85,7 +85,7 @@
             text-color="dark"
             icon="play_arrow"
             :label="t.newGame"
-            :disable="turnoAguardandoIA"
+            :disable="turnoAguardandoIA || isPausedByGamealia"
             @click="reiniciarPartidaCompleta"
             class="action-btn text-weight-bold"
             dense
@@ -180,6 +180,7 @@
               color="amber-7"
               text-color="dark"
               icon="navigate_next"
+              :disable="isPausedByGamealia"
               :label="maoAtual === 3 && totalHumano === totalIA ? t.playTiebreakerHand : t.nextHand"
               @click="iniciarProximaMano"
               class="text-weight-bold q-px-sm"
@@ -203,6 +204,7 @@
             <q-btn
               color="positive"
               icon="replay"
+              :disable="isPausedByGamealia"
               :label="t.playNewMatch"
               @click="reiniciarPartidaCompleta"
               class="text-weight-bold q-px-sm"
@@ -230,7 +232,8 @@
                   (faseJogo === 'APUESTA_1' ||
                     faseJogo === 'APUESTA_2' ||
                     faseJogo === 'APUESTA_3') &&
-                  !turnoAguardandoIA
+                  !turnoAguardandoIA &&
+                  !isPausedByGamealia
                 "
                 class="row q-gutter-xs items-center justify-center action-buttons-group"
               >
@@ -266,7 +269,7 @@
               </div>
 
               <div
-                v-if="faseJogo === 'DESCARTE' && !turnoAguardandoIA"
+                v-if="faseJogo === 'DESCARTE' && !turnoAguardandoIA && !isPausedByGamealia"
                 class="row q-gutter-xs items-center"
               >
                 <span class="text-caption text-yellow-2">{{ t.selectCardsPrompt }}</span>
@@ -288,7 +291,7 @@
         <div class="column items-center">
           <div class="text-caption text-blue-2 q-mb-none tracking-wider">
             {{ t.yourHand }}
-            <span v-if="faseJogo === 'DESCARTE' && !turnoAguardandoIA">
+            <span v-if="faseJogo === 'DESCARTE' && !turnoAguardandoIA && !isPausedByGamealia">
               ({{ t.clickToSwap }})
             </span>
           </div>
@@ -299,7 +302,7 @@
               class="player-card-compact flex flex-center"
               :class="{
                 'selected-card': cartasSelecionadasDescarte.includes(index),
-                'disabled-card': faseJogo !== 'DESCARTE' || turnoAguardandoIA,
+                'disabled-card': faseJogo !== 'DESCARTE' || turnoAguardandoIA || isPausedByGamealia,
               }"
               @click="toggleSelecionarCarta(index)"
             >
@@ -357,8 +360,14 @@ const cartasAtlasSrc = `${import.meta.env.BASE_URL}images/cartasTruco.png`.repla
 
 const router = useRouter();
 const isMuted = ref(false);
+const isPausedByGamealia = ref(false);
 let activeGameplayReported = false;
+
 let pendingTimeoutId: number | null = null;
+let pendingTimeoutCallback: (() => void) | null = null;
+let pendingTimeoutDeadline = 0;
+let remainingTimeoutMs = 0;
+
 let confettiRafId: number | null = null;
 let confettiEndTime = 0;
 
@@ -373,17 +382,79 @@ function stopWinEffects(): void {
   }
 }
 
-const gamealia = useGamealia({
-  onMute: () => {
-    isMuted.value = true;
+function clearPendingTimeout(): void {
+  if (pendingTimeoutId !== null) {
+    window.clearTimeout(pendingTimeoutId);
+    pendingTimeoutId = null;
+  }
+  pendingTimeoutCallback = null;
+  pendingTimeoutDeadline = 0;
+  remainingTimeoutMs = 0;
+}
+
+function scheduleManagedTimeout(fn: () => void, delayMs: number): void {
+  clearPendingTimeout();
+  pendingTimeoutCallback = fn;
+  remainingTimeoutMs = Math.max(0, delayMs);
+
+  if (isPausedByGamealia.value) return;
+
+  pendingTimeoutDeadline = Date.now() + remainingTimeoutMs;
+  pendingTimeoutId = window.setTimeout(() => {
+    const cb = pendingTimeoutCallback;
+    clearPendingTimeout();
+    cb?.();
+  }, remainingTimeoutMs);
+}
+
+function pauseManagedTimeout(): void {
+  if (pendingTimeoutId !== null) {
+    window.clearTimeout(pendingTimeoutId);
+    pendingTimeoutId = null;
+    remainingTimeoutMs = Math.max(0, pendingTimeoutDeadline - Date.now());
+    pendingTimeoutDeadline = 0;
+  }
+}
+
+function resumeManagedTimeout(): void {
+  if (
+    !isPausedByGamealia.value &&
+    pendingTimeoutCallback !== null &&
+    pendingTimeoutId === null &&
+    remainingTimeoutMs > 0
+  ) {
+    pendingTimeoutDeadline = Date.now() + remainingTimeoutMs;
+    const cb = pendingTimeoutCallback;
+    const ms = remainingTimeoutMs;
+    pendingTimeoutId = window.setTimeout(() => {
+      clearPendingTimeout();
+      cb();
+    }, ms);
+  }
+}
+
+function applyMuteState(muted: boolean): void {
+  isMuted.value = muted;
+  if (muted) {
     stopWinEffects();
+  }
+}
+
+const gamealia = useGamealia({
+  onMute: () => applyMuteState(true),
+  onUnmute: () => applyMuteState(false),
+  onPause: () => {
+    isPausedByGamealia.value = true;
+    stopWinEffects();
+    pauseManagedTimeout();
   },
-  onUnmute: () => {
-    isMuted.value = false;
+  onResume: () => {
+    isPausedByGamealia.value = false;
+    resumeManagedTimeout();
   },
 });
 
-const sound = useAjileySound({ isMuted });
+const sound = useAjileySound({ isMuted, isPaused: isPausedByGamealia });
 
 const t = computed<AjileyLocaleCopy>(
   () => AJILEY_LOCALE_COPY[gamealia.locale.value] ?? AJILEY_LOCALE_COPY.es,
@@ -457,6 +528,7 @@ const faseAtualTexto = computed(() => {
 const isActiveGameplayPhase = computed(
   () =>
     !mostrarRegras.value &&
+    !isPausedByGamealia.value &&
     (faseJogo.value === 'APUESTA_1' ||
       faseJogo.value === 'APUESTA_2' ||
       faseJogo.value === 'DESCARTE' ||
@@ -487,18 +559,8 @@ watch(
   { immediate: true },
 );
 
-function clearPendingTimeout(): void {
-  if (pendingTimeoutId !== null) {
-    window.clearTimeout(pendingTimeoutId);
-    pendingTimeoutId = null;
-  }
-}
-
 function toggleMuteManual(): void {
-  isMuted.value = !isMuted.value;
-  if (isMuted.value) {
-    stopWinEffects();
-  }
+  applyMuteState(!isMuted.value);
 }
 
 const getSpriteStyle = (carta: string) => {
@@ -532,7 +594,7 @@ const criarBaralhoAjiley = () => {
 };
 
 const triggerWinEffects = (intensity: 'hand' | 'match' = 'match') => {
-  if (isMuted.value) return;
+  if (isMuted.value || isPausedByGamealia.value) return;
 
   const prevRaf = confettiRafId;
   confettiRafId = null;
@@ -545,7 +607,7 @@ const triggerWinEffects = (intensity: 'hand' | 'match' = 'match') => {
   confettiEndTime = Date.now() + durationSec * 1000;
 
   const frame = () => {
-    if (isMuted.value || Date.now() >= confettiEndTime) {
+    if (isMuted.value || isPausedByGamealia.value || Date.now() >= confettiEndTime) {
       confettiRafId = null;
       return;
     }
@@ -571,6 +633,24 @@ const triggerWinEffects = (intensity: 'hand' | 'match' = 'match') => {
   confettiRafId = requestAnimationFrame(frame);
 };
 
+function setHandHistory(humanPts: number, aiPts: number): void {
+  const idxMao = maoAtual.value - 1;
+  while (historicoHumano.value.length <= idxMao) {
+    historicoHumano.value.push(0);
+    historicoIA.value.push(0);
+  }
+  historicoHumano.value[idxMao] = humanPts;
+  historicoIA.value[idxMao] = aiPts;
+}
+
+function collectChipsToPot(amount: number): void {
+  const humanTake = Math.min(fichasHumano.value, amount);
+  const aiTake = Math.min(fichasIA.value, amount);
+  fichasHumano.value -= humanTake;
+  fichasIA.value -= aiTake;
+  pote.value += humanTake + aiTake;
+}
+
 const reiniciarPartidaCompleta = () => {
   clearPendingTimeout();
   stopWinEffects();
@@ -589,9 +669,7 @@ const iniciarMao = () => {
   cartasSelecionadasDescarte.value = [];
   temAjileyInstantaneo.value = false;
 
-  pote.value += 20;
-  fichasHumano.value -= 10;
-  fichasIA.value -= 10;
+  collectChipsToPot(10);
 
   turnoAguardandoIA.value = false;
   baralhoAtual = criarBaralhoAjiley();
@@ -610,18 +688,10 @@ const verificarAjileyInstantaneo = () => {
   const resHumano = avaliarMaoAjiley(maoHumano.value);
   const resAI = avaliarMaoAjiley(maoAI.value);
 
-  const idxMao = maoAtual.value - 1;
-  while (historicoHumano.value.length <= idxMao) {
-    historicoHumano.value.push(0);
-    historicoIA.value.push(0);
-  }
-
   if (resHumano.pontos === 51 || resAI.pontos === 51) {
     temAjileyInstantaneo.value = true;
     faseJogo.value = 'SHOWDOWN';
-
-    historicoHumano.value[idxMao] = resHumano.pontos;
-    historicoIA.value[idxMao] = resAI.pontos;
+    setHandHistory(resHumano.pontos, resAI.pontos);
 
     if (resHumano.pontos === 51 && resAI.pontos === 51) {
       vitoriaMaoAtual.value = true;
@@ -642,10 +712,8 @@ const verificarAjileyInstantaneo = () => {
     sound.playAjiley51();
     triggerWinEffects('match');
 
-    if (maoAtual.value >= 3 && totalHumano.value !== totalIA.value) {
-      pendingTimeoutId = window.setTimeout(() => verificarFimPartida(), 1500);
-    } else if (maoAtual.value >= 4) {
-      pendingTimeoutId = window.setTimeout(() => verificarFimPartida(), 1500);
+    if ((maoAtual.value >= 3 && totalHumano.value !== totalIA.value) || maoAtual.value >= 4) {
+      scheduleManagedTimeout(() => verificarFimPartida(), 1500);
     }
   }
 };
@@ -668,10 +736,8 @@ const iniciarProximaMano = () => {
 };
 
 const resolverApuestaComIA = (valor: number, duplicada: boolean) => {
-  if (turnoAguardandoIA.value) return;
-  pote.value += valor * 2;
-  fichasHumano.value -= valor;
-  fichasIA.value -= valor;
+  if (turnoAguardandoIA.value || isPausedByGamealia.value) return;
+  collectChipsToPot(valor);
   sound.playBet(duplicada);
 
   if (duplicada) {
@@ -681,7 +747,7 @@ const resolverApuestaComIA = (valor: number, duplicada: boolean) => {
   turnoAguardandoIA.value = true;
   mensagemStatus.value = t.value.aiThinking;
 
-  pendingTimeoutId = window.setTimeout(() => {
+  scheduleManagedTimeout(() => {
     turnoAguardandoIA.value = false;
     const resAI = avaliarMaoAjiley(maoAI.value);
 
@@ -691,23 +757,14 @@ const resolverApuestaComIA = (valor: number, duplicada: boolean) => {
 
     if (decidePassar) {
       mensagemStatus.value = duplicada ? t.value.aiFoldedDoubleStatus : t.value.aiFoldedStatus;
-
-      const idxMao = maoAtual.value - 1;
-      while (historicoHumano.value.length <= idxMao) {
-        historicoHumano.value.push(0);
-        historicoIA.value.push(0);
-      }
       const resHumanoTemp = avaliarMaoAjiley(maoHumano.value);
-      historicoHumano.value[idxMao] = resHumanoTemp.pontos;
-      historicoIA.value[idxMao] = resAI.pontos;
+      setHandHistory(resHumanoTemp.pontos, resAI.pontos);
 
       mensagemResultado.value = formatPlainResult(
         duplicada ? t.value.aiFoldedDoubleResult : t.value.aiFoldedResult,
       );
 
-      if (maoAtual.value >= 3 && totalHumano.value !== totalIA.value) {
-        verificarFimPartida();
-      } else if (maoAtual.value >= 4) {
+      if ((maoAtual.value >= 3 && totalHumano.value !== totalIA.value) || maoAtual.value >= 4) {
         verificarFimPartida();
       } else {
         vitoriaMaoAtual.value = true;
@@ -722,7 +779,7 @@ const resolverApuestaComIA = (valor: number, duplicada: boolean) => {
       mensagemStatus.value = duplicada
         ? t.value.aiAcceptedDoubleStatus
         : t.value.aiAcceptedDealStatus;
-      pendingTimeoutId = window.setTimeout(() => {
+      scheduleManagedTimeout(() => {
         maoHumano.value.push(baralhoAtual.pop()!, baralhoAtual.pop()!, baralhoAtual.pop()!);
         maoAI.value.push(baralhoAtual.pop()!, baralhoAtual.pop()!, baralhoAtual.pop()!);
         sound.playDeal();
@@ -758,21 +815,13 @@ const passarRodada = () => {
   sound.playFold();
   mensagemStatus.value = t.value.playerFoldedStatus;
 
-  const idxMao = maoAtual.value - 1;
-  while (historicoHumano.value.length <= idxMao) {
-    historicoHumano.value.push(0);
-    historicoIA.value.push(0);
-  }
   const resHumanoTemp = avaliarMaoAjiley(maoHumano.value);
   const resAITemp = avaliarMaoAjiley(maoAI.value);
-  historicoHumano.value[idxMao] = resHumanoTemp.pontos;
-  historicoIA.value[idxMao] = resAITemp.pontos;
+  setHandHistory(resHumanoTemp.pontos, resAITemp.pontos);
 
   mensagemResultado.value = formatPlainResult(t.value.playerFoldedResult);
 
-  if (maoAtual.value >= 3 && totalHumano.value !== totalIA.value) {
-    verificarFimPartida();
-  } else if (maoAtual.value >= 4) {
+  if ((maoAtual.value >= 3 && totalHumano.value !== totalIA.value) || maoAtual.value >= 4) {
     verificarFimPartida();
   } else {
     faseJogo.value = 'SHOWDOWN';
@@ -780,7 +829,7 @@ const passarRodada = () => {
 };
 
 const toggleSelecionarCarta = (index: number) => {
-  if (faseJogo.value !== 'DESCARTE' || turnoAguardandoIA.value) return;
+  if (faseJogo.value !== 'DESCARTE' || turnoAguardandoIA.value || isPausedByGamealia.value) return;
   sound.playCardSelect();
   const pos = cartasSelecionadasDescarte.value.indexOf(index);
   if (pos > -1) {
@@ -860,14 +909,7 @@ const avaliarMaoAjiley = (mao: string[]) => {
 const calcularResultadoFinal = () => {
   const resHumano = avaliarMaoAjiley(maoHumano.value);
   const resAI = avaliarMaoAjiley(maoAI.value);
-
-  const idxMao = maoAtual.value - 1;
-  while (historicoHumano.value.length <= idxMao) {
-    historicoHumano.value.push(0);
-    historicoIA.value.push(0);
-  }
-  historicoHumano.value[idxMao] = resHumano.pontos;
-  historicoIA.value[idxMao] = resAI.pontos;
+  setHandHistory(resHumano.pontos, resAI.pontos);
 
   let resultado =
     formatPlainResult(t.value.handScoreLine(t.value.you, resHumano.pontos, resHumano.naipe)) +
@@ -920,16 +962,15 @@ const verificarFimPartida = () => {
   );
 
   const premioPozoTotal = pote.value;
+  pote.value = 0;
 
   if (totalHumano.value > totalIA.value) {
     fichasHumano.value += premioPozoTotal;
-    pote.value = 0;
     finalMsg += '\n' + formatPlainResult(t.value.epicWinText(premioPozoTotal, t.value.chipsUnit));
     sound.playMatchWin();
     triggerWinEffects('match');
   } else if (totalHumano.value < totalIA.value) {
     fichasIA.value += premioPozoTotal;
-    pote.value = 0;
     finalMsg +=
       '\n' + formatPlainResult(t.value.aiWinMatchText(premioPozoTotal, t.value.chipsUnit));
     sound.playLoseHand();
@@ -937,7 +978,6 @@ const verificarFimPartida = () => {
     const mitad = Math.floor(premioPozoTotal / 2);
     fichasHumano.value += mitad;
     fichasIA.value += mitad;
-    pote.value = 0;
     finalMsg += '\n' + formatPlainResult(t.value.tieMatchText(premioPozoTotal, t.value.chipsUnit));
   }
 
