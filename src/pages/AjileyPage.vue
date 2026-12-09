@@ -9,31 +9,35 @@
         <table class="score-table">
           <thead>
             <tr>
-              <th>Jog.</th>
+              <th>{{ t.gridPlayer }}</th>
               <th>1</th>
               <th>2</th>
               <th>3</th>
-              <th v-if="historicoHumano.length > 3">4</th>
-              <th>TOT</th>
+              <th v-if="showTiebreakerColumn">4</th>
+              <th>{{ t.gridTotal }}</th>
             </tr>
           </thead>
           <tbody>
             <tr>
-              <td><b>Tu</b></td>
+              <td>
+                <b>{{ t.you }}</b>
+              </td>
               <td>{{ historicoHumano[0] || '-' }}</td>
               <td>{{ historicoHumano[1] || '-' }}</td>
               <td>{{ historicoHumano[2] || '-' }}</td>
-              <td v-if="historicoHumano.length > 3">{{ historicoHumano[3] || '-' }}</td>
+              <td v-if="showTiebreakerColumn">{{ historicoHumano[3] || '-' }}</td>
               <td>
                 <b>{{ totalHumano }}</b>
               </td>
             </tr>
             <tr>
-              <td><b>IA</b></td>
+              <td>
+                <b>{{ t.ai }}</b>
+              </td>
               <td>{{ historicoIA[0] || '-' }}</td>
               <td>{{ historicoIA[1] || '-' }}</td>
               <td>{{ historicoIA[2] || '-' }}</td>
-              <td v-if="historicoIA.length > 3">{{ historicoIA[3] || '-' }}</td>
+              <td v-if="showTiebreakerColumn">{{ historicoIA[3] || '-' }}</td>
               <td>
                 <b>{{ totalIA }}</b>
               </td>
@@ -45,8 +49,10 @@
       <!-- Pozo Acumulado -->
       <div class="table-pot-display-top row items-center q-px-sm q-py-xs">
         <q-icon name="casino" color="amber-4" size="xs" class="q-mr-xs" />
-        <span class="text-caption text-weight-bold text-amber-3">Pozo:</span>
-        <span class="text-caption text-weight-bold text-white q-ml-xs">{{ pote }} Fichas</span>
+        <span class="text-caption text-weight-bold text-amber-3">{{ t.pot }}:</span>
+        <span class="text-caption text-weight-bold text-white q-ml-xs">
+          {{ pote }} {{ t.chipsUnit }}
+        </span>
       </div>
 
       <!-- Encabezado / Título y Marcador -->
@@ -56,16 +62,21 @@
       >
         <div class="row items-center justify-between w-full q-px-sm">
           <div class="text-subtitle1 text-weight-bold text-white tracking-wide text-shadow">
-            Ajiley Game Master (Poker 51)
+            {{ t.gameTitle }}
           </div>
           <q-badge color="amber-9" class="text-caption text-weight-bold q-px-sm">
-            Mano: {{ maoAtual }} / {{ historicoHumano.length > 3 ? '4 (Desempate)' : '3' }}
+            {{ t.hand }}: {{ maoAtual }} /
+            {{ showTiebreakerColumn ? `4 (${t.tiebreaker})` : '3' }}
           </q-badge>
         </div>
 
         <div class="row justify-center items-center q-gutter-sm q-my-none">
-          <q-chip class="game-chip dense" icon="person">Tus Fichas: {{ fichasHumano }}</q-chip>
-          <q-chip class="game-chip dense" icon="smart_toy">Fichas IA: {{ fichasIA }}</q-chip>
+          <q-chip class="game-chip dense" icon="person">
+            {{ t.yourChips }}: {{ fichasHumano }}
+          </q-chip>
+          <q-chip class="game-chip dense" icon="smart_toy">
+            {{ t.aiChips }}: {{ fichasIA }}
+          </q-chip>
         </div>
 
         <div class="row justify-center items-center q-gutter-xs flex-wrap q-mt-xs">
@@ -73,7 +84,8 @@
             color="amber-9"
             text-color="dark"
             icon="play_arrow"
-            label="Nueva Partida"
+            :label="t.newGame"
+            :disable="turnoAguardandoIA"
             @click="reiniciarPartidaCompleta"
             class="action-btn text-weight-bold"
             dense
@@ -82,8 +94,17 @@
           <q-btn
             color="cyan-8"
             icon="info"
-            label="Regras"
+            :label="t.rules"
             @click="mostrarRegras = true"
+            class="action-btn text-weight-bold"
+            dense
+            unelevated
+          />
+          <q-btn
+            :color="isMuted ? 'grey-7' : 'teal-8'"
+            :icon="isMuted ? 'volume_off' : 'volume_up'"
+            :label="isMuted ? t.unmute : t.mute"
+            @click="toggleMuteManual"
             class="action-btn text-weight-bold"
             dense
             unelevated
@@ -91,7 +112,7 @@
           <q-btn
             color="negative"
             icon="exit_to_app"
-            label="Salir"
+            :label="t.exit"
             @click="exitGame"
             class="action-btn text-weight-bold"
             dense
@@ -113,14 +134,14 @@
           <div
             class="text-h6 text-yellow-3 text-weight-bold uppercase tracking-widest text-shadow-glow"
           >
-            ⭐ ¡¡¡ AJILEY 51 EXACTOS !!! ⭐
+            {{ t.instantAjileyBanner }}
           </div>
           <div class="text-caption text-white">{{ mensajeAjileyInstantaneo }}</div>
         </div>
 
         <div class="column items-center">
           <div class="text-caption text-blue-2 q-mb-none tracking-wider">
-            Oponente (IA) — Cartas: {{ maoAI.length }}
+            {{ t.opponentAi }} — {{ t.cardsLabel }}: {{ maoAI.length }}
           </div>
           <div class="row q-gutter-xs justify-center">
             <div
@@ -134,7 +155,7 @@
             >
               <img
                 v-if="faseJogo === 'SHOWDOWN' || faseJogo === 'FIN_PARTIDA' || temAjileyInstantaneo"
-                src="images/cartasTruco.png"
+                :src="cartasAtlasSrc"
                 class="atlas-img"
                 :style="getSpriteStyle(carta)"
               />
@@ -147,23 +168,19 @@
           <div
             v-if="faseJogo === 'SHOWDOWN'"
             class="column items-center q-pa-xs results-table-banner"
+            :class="{ 'win-hand-box': vitoriaMaoAtual }"
           >
             <div class="text-subtitle2 text-amber-4 text-weight-bold">
-              🏆 Resultado de la Mano {{ maoAtual }}
+              {{ t.handResultTitle }} {{ maoAtual }}
             </div>
-            <div
-              class="text-caption text-center text-white q-my-xs"
-              v-html="mensagemResultado"
-            ></div>
+            <div class="text-caption text-center text-white q-my-xs whitespace-pre-line">
+              {{ mensagemResultado }}
+            </div>
             <q-btn
               color="amber-7"
               text-color="dark"
               icon="navigate_next"
-              :label="
-                maoAtual === 3 && totalHumano === totalIA
-                  ? 'Jugar Mano de Desempate'
-                  : 'Siguiente Mano'
-              "
+              :label="maoAtual === 3 && totalHumano === totalIA ? t.playTiebreakerHand : t.nextHand"
               @click="iniciarProximaMano"
               class="text-weight-bold q-px-sm"
               size="sm"
@@ -177,15 +194,16 @@
             class="column items-center q-pa-xs results-table-banner"
             :class="totalHumano > totalIA ? 'win-glory-box' : 'win-glow-box'"
           >
-            <div class="text-subtitle2 text-amber-4 text-weight-bold">👑 ¡Partida Finalizada!</div>
-            <div
-              class="text-caption text-center text-white q-my-xs"
-              v-html="mensagemResultadoFinal"
-            ></div>
+            <div class="text-subtitle2 text-amber-4 text-weight-bold">
+              {{ t.matchFinishedTitle }}
+            </div>
+            <div class="text-caption text-center text-white q-my-xs whitespace-pre-line">
+              {{ mensagemResultadoFinal }}
+            </div>
             <q-btn
               color="positive"
               icon="replay"
-              label="Jugar Nueva Partida"
+              :label="t.playNewMatch"
               @click="reiniciarPartidaCompleta"
               class="text-weight-bold q-px-sm"
               size="sm"
@@ -197,13 +215,14 @@
           <template v-else>
             <div class="row items-center justify-center q-gutter-md w-full">
               <div class="row items-center q-gutter-xs">
-                <span class="text-caption text-amber-3 text-weight-bold">Fase:</span>
+                <span class="text-caption text-amber-3 text-weight-bold">{{ t.phaseLabel }}:</span>
                 <q-badge
                   style="border-radius: 6px"
                   color="orange-8"
                   class="text-caption q-px-sm q-py-xs"
-                  >{{ faseAtualTexto }}</q-badge
                 >
+                  {{ faseAtualTexto }}
+                </q-badge>
               </div>
 
               <div
@@ -218,7 +237,7 @@
                 <q-btn
                   style="border-radius: 6px"
                   color="positive"
-                  label="Apostar / Igualar (10)"
+                  :label="t.betCall10"
                   @click="apostar(10)"
                   size="sm"
                   unelevated
@@ -227,7 +246,7 @@
                   style="border-radius: 6px"
                   color="amber-8"
                   text-color="dark"
-                  label="Duplicar Apuesta (20)"
+                  :label="t.doubleBet20"
                   @click="duplicarApuesta"
                   size="sm"
                   unelevated
@@ -235,7 +254,7 @@
                 <q-btn
                   style="border-radius: 6px"
                   color="negative"
-                  label="Pasar"
+                  :label="t.foldPass"
                   @click="passarRodada"
                   size="sm"
                   unelevated
@@ -243,15 +262,18 @@
               </div>
 
               <div v-if="turnoAguardandoIA" class="text-caption text-amber-4">
-                🤖 La IA está pensando su jugada...
+                {{ t.aiThinking }}
               </div>
 
-              <div v-if="faseJogo === 'DESCARTE'" class="row q-gutter-xs items-center">
-                <span class="text-caption text-yellow-2">Selecciona cartas:</span>
+              <div
+                v-if="faseJogo === 'DESCARTE' && !turnoAguardandoIA"
+                class="row q-gutter-xs items-center"
+              >
+                <span class="text-caption text-yellow-2">{{ t.selectCardsPrompt }}</span>
                 <q-btn
                   color="amber-7"
                   text-color="dark"
-                  label="Confirmar Descarte"
+                  :label="t.confirmDiscard"
                   @click="executarDescarte"
                   class="text-weight-bold"
                   dense
@@ -265,8 +287,10 @@
 
         <div class="column items-center">
           <div class="text-caption text-blue-2 q-mb-none tracking-wider">
-            Tu Mano
-            <span v-if="faseJogo === 'DESCARTE'">(Haz clic para cambiar)</span>
+            {{ t.yourHand }}
+            <span v-if="faseJogo === 'DESCARTE' && !turnoAguardandoIA">
+              ({{ t.clickToSwap }})
+            </span>
           </div>
           <div class="row q-gutter-xs justify-center player-cards-container">
             <div
@@ -275,11 +299,11 @@
               class="player-card-compact flex flex-center"
               :class="{
                 'selected-card': cartasSelecionadasDescarte.includes(index),
-                'disabled-card': faseJogo !== 'DESCARTE',
+                'disabled-card': faseJogo !== 'DESCARTE' || turnoAguardandoIA,
               }"
               @click="toggleSelecionarCarta(index)"
             >
-              <img src="images/cartasTruco.png" class="atlas-img" :style="getSpriteStyle(carta)" />
+              <img :src="cartasAtlasSrc" class="atlas-img" :style="getSpriteStyle(carta)" />
             </div>
           </div>
         </div>
@@ -292,30 +316,20 @@
         >
           <q-card-section>
             <div class="text-subtitle1 text-amber-4 text-weight-bold q-mb-sm">
-              Regras del Ajiley (51)
+              {{ t.rulesTitle }}
             </div>
-            <p class="text-grey-3 text-caption">
-              • <b>Objetivo:</b> Sumar la mayor puntuación posible con cartas del mismo palo.<br />
-              • <b>Comodín:</b> El 7 de oros actúa como comodín sumando 10 puntos al mejor palo.<br />
-              • <b>Ajiley Automático:</b> Si un jugador consigue exactamente 51 puntos, canta
-              ¡Ajiley! y gana la mano de forma instantánea con efectos especiales.<br />
-              • <b>Duplicar Apuesta:</b> Puedes arriesgar el doble (20 fichas por jugador) durante
-              las rondas de apuestas para aumentar la tensión y las ganancias.<br />
-              • <b>Fase de Descarte:</b> Tras recibir las 5 cartas, puedes seleccionar las cartas
-              que não te sirvan y cambiarlas por nuevas del mazo para mejorar tu jugada.<br />
-              • <b>Rendición (Pasar):</b> Si consideras que tu mano es muy débil durante las rondas
-              de apuestas, puedes retirarte de la mano para evitar perder más fichas en el pozo.<br />
-              • <b>Apuestas y Pozo Acumulativo:</b> Las fichas apostadas van directamente al pozo
-              central y se acumulan mano a mano sin regresar a los jugadores. El ganador absoluto de
-              la partida se lleva todo el pozo acumulado.
-            </p>
+            <div class="text-grey-3 text-caption column q-gutter-xs">
+              <div v-for="(linha, i) in regrasLinhas" :key="i">
+                {{ linha }}
+              </div>
+            </div>
           </q-card-section>
           <q-card-actions align="right">
             <q-btn
               style="border-radius: 6px"
               color="amber-5"
               text-color="dark"
-              label="Entendido"
+              :label="t.gotIt"
               v-close-popup
               dense
               size="sm"
@@ -329,11 +343,67 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted } from 'vue';
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
 import confetti from 'canvas-confetti';
+import { useGamealia } from '../composables/useGamealia';
+import { useAjileySound } from '../composables/useAjileySound';
+import { AJILEY_LOCALE_COPY, type AjileyLocaleCopy } from '../i18n/ajiley';
+
+const cartasAtlasSrc = `${import.meta.env.BASE_URL}images/cartasTruco.png`.replace(
+  /([^:]\/)\/+/g,
+  '$1',
+);
 
 const router = useRouter();
+const isMuted = ref(false);
+let activeGameplayReported = false;
+let pendingTimeoutId: number | null = null;
+let confettiRafId: number | null = null;
+let confettiEndTime = 0;
+
+const vitoriaMaoAtual = ref(false);
+
+function stopWinEffects(): void {
+  confettiEndTime = 0;
+  vitoriaMaoAtual.value = false;
+  if (confettiRafId !== null) {
+    cancelAnimationFrame(confettiRafId);
+    confettiRafId = null;
+  }
+}
+
+const gamealia = useGamealia({
+  onMute: () => {
+    isMuted.value = true;
+    stopWinEffects();
+  },
+  onUnmute: () => {
+    isMuted.value = false;
+  },
+});
+
+const sound = useAjileySound({ isMuted });
+
+const t = computed<AjileyLocaleCopy>(
+  () => AJILEY_LOCALE_COPY[gamealia.locale.value] ?? AJILEY_LOCALE_COPY.es,
+);
+
+const regrasLinhas = computed(() =>
+  t.value.rulesBody
+    .replace(/<br\s*\/?>/gi, '\n')
+    .replace(/<[^>]+>/g, '')
+    .split('\n')
+    .map((item) => item.trim())
+    .filter(Boolean),
+);
+
+function formatPlainResult(rawText: string): string {
+  return rawText
+    .replace(/<br\s*\/?>/gi, '\n')
+    .replace(/<[^>]+>/g, '')
+    .trim();
+}
 
 const fichasHumano = ref(300);
 const fichasIA = ref(300);
@@ -342,11 +412,14 @@ const maoAtual = ref(1);
 
 const historicoHumano = ref<number[]>([0, 0, 0]);
 const historicoIA = ref<number[]>([0, 0, 0]);
+const showTiebreakerColumn = computed(
+  () => historicoHumano.value.length > 3 || maoAtual.value === 4,
+);
 const totalHumano = computed(() => historicoHumano.value.reduce((a, b) => a + b, 0));
 const totalIA = computed(() => historicoIA.value.reduce((a, b) => a + b, 0));
 
 const faseJogo = ref('INICIAL');
-const mensagemStatus = ref('Haz clic en "Nueva Partida" para comenzar El Ajiley.');
+const mensagemStatus = ref('');
 const turnoAguardandoIA = ref(false);
 
 const maoHumano = ref<string[]>([]);
@@ -364,15 +437,69 @@ const mensajeAjileyInstantaneo = ref('');
 const naipes = ['copa', 'oro', 'espada', 'basto'];
 const valoresValidos = [1, 2, 3, 4, 5, 6, 7, 10, 11, 12];
 
-const faseJogoTextoMap: Record<string, string> = {
-  APUESTA_1: '1ª Ronda de Apuestas (10 fichas)',
-  APUESTA_2: '2ª Ronda de Apuestas (10 fichas)',
-  DESCARTE: 'Fase de Descarte (Cambio)',
-  APUESTA_3: '3ª Ronda de Apuestas (10 fichas)',
-  SHOWDOWN: 'Conteo Final',
-};
+const faseAtualTexto = computed(() => {
+  switch (faseJogo.value) {
+    case 'APUESTA_1':
+      return t.value.phaseBet1;
+    case 'APUESTA_2':
+      return t.value.phaseBet2;
+    case 'DESCARTE':
+      return t.value.phaseDiscard;
+    case 'APUESTA_3':
+      return t.value.phaseBet3;
+    case 'SHOWDOWN':
+      return t.value.phaseShowdown;
+    default:
+      return t.value.waitingPhase;
+  }
+});
 
-const faseAtualTexto = computed(() => faseJogoTextoMap[faseJogo.value] || 'Esperando');
+const isActiveGameplayPhase = computed(
+  () =>
+    !mostrarRegras.value &&
+    (faseJogo.value === 'APUESTA_1' ||
+      faseJogo.value === 'APUESTA_2' ||
+      faseJogo.value === 'DESCARTE' ||
+      faseJogo.value === 'APUESTA_3'),
+);
+
+watch(
+  isActiveGameplayPhase,
+  (active) => {
+    if (active && !activeGameplayReported) {
+      activeGameplayReported = true;
+      gamealia.gameplayStart();
+    } else if (!active && activeGameplayReported) {
+      activeGameplayReported = false;
+      gamealia.gameplayStop();
+    }
+  },
+  { immediate: true },
+);
+
+watch(
+  () => gamealia.locale.value,
+  () => {
+    if (faseJogo.value === 'INICIAL') {
+      mensagemStatus.value = t.value.initialPrompt;
+    }
+  },
+  { immediate: true },
+);
+
+function clearPendingTimeout(): void {
+  if (pendingTimeoutId !== null) {
+    window.clearTimeout(pendingTimeoutId);
+    pendingTimeoutId = null;
+  }
+}
+
+function toggleMuteManual(): void {
+  isMuted.value = !isMuted.value;
+  if (isMuted.value) {
+    stopWinEffects();
+  }
+}
 
 const getSpriteStyle = (carta: string) => {
   if (!carta) return {};
@@ -395,7 +522,7 @@ const getSpriteStyle = (carta: string) => {
 };
 
 const criarBaralhoAjiley = () => {
-  let baralho: string[] = [];
+  const baralho: string[] = [];
   for (const naipe of naipes) {
     for (const val of valoresValidos) {
       baralho.push(`${val}_${naipe}`);
@@ -404,32 +531,49 @@ const criarBaralhoAjiley = () => {
   return baralho.sort(() => 0.5 - Math.random());
 };
 
-const triggerWinEffects = () => {
-  const duration = 4.5 * 1000;
-  const end = Date.now() + duration;
+const triggerWinEffects = (intensity: 'hand' | 'match' = 'match') => {
+  if (isMuted.value) return;
 
-  (function frame() {
+  const prevRaf = confettiRafId;
+  confettiRafId = null;
+  if (prevRaf !== null) {
+    cancelAnimationFrame(prevRaf);
+  }
+
+  const durationSec = intensity === 'hand' ? 1.6 : 4.5;
+  const particleCount = intensity === 'hand' ? 12 : 25;
+  confettiEndTime = Date.now() + durationSec * 1000;
+
+  const frame = () => {
+    if (isMuted.value || Date.now() >= confettiEndTime) {
+      confettiRafId = null;
+      return;
+    }
+
     confetti({
-      particleCount: 25,
+      particleCount,
       angle: 60,
-      spread: 80,
+      spread: 75,
       origin: { x: 0, y: 0.7 },
       colors: ['#ffd700', '#ff4500', '#00ffcc', '#ffffff', '#ff69b4'],
     });
     confetti({
-      particleCount: 25,
+      particleCount,
       angle: 120,
-      spread: 80,
+      spread: 75,
       origin: { x: 1, y: 0.7 },
       colors: ['#ffd700', '#ff4500', '#00ffcc', '#ffffff', '#ff69b4'],
     });
-    if (Date.now() < end) {
-      requestAnimationFrame(frame);
-    }
-  })();
+
+    confettiRafId = requestAnimationFrame(frame);
+  };
+
+  confettiRafId = requestAnimationFrame(frame);
 };
 
 const reiniciarPartidaCompleta = () => {
+  clearPendingTimeout();
+  stopWinEffects();
   fichasHumano.value = 300;
   fichasIA.value = 300;
   pote.value = 0;
@@ -440,6 +584,8 @@ const reiniciarPartidaCompleta = () => {
 };
 
 const iniciarMao = () => {
+  clearPendingTimeout();
+  stopWinEffects();
   cartasSelecionadasDescarte.value = [];
   temAjileyInstantaneo.value = false;
 
@@ -452,9 +598,10 @@ const iniciarMao = () => {
 
   maoHumano.value = [baralhoAtual.pop()!, baralhoAtual.pop()!];
   maoAI.value = [baralhoAtual.pop()!, baralhoAtual.pop()!];
+  sound.playDeal();
 
   faseJogo.value = 'APUESTA_1';
-  mensagemStatus.value = `Mano ${maoAtual.value} — Apuesta inicial de 10 fichas al pozo. Analiza tus cartas.`;
+  mensagemStatus.value = t.value.handStartedStatus(maoAtual.value, t.value.phaseBet1);
 
   verificarAjileyInstantaneo();
 };
@@ -464,7 +611,7 @@ const verificarAjileyInstantaneo = () => {
   const resAI = avaliarMaoAjiley(maoAI.value);
 
   const idxMao = maoAtual.value - 1;
-  if (historicoHumano.value.length <= idxMao) {
+  while (historicoHumano.value.length <= idxMao) {
     historicoHumano.value.push(0);
     historicoIA.value.push(0);
   }
@@ -477,22 +624,28 @@ const verificarAjileyInstantaneo = () => {
     historicoIA.value[idxMao] = resAI.pontos;
 
     if (resHumano.pontos === 51 && resAI.pontos === 51) {
-      mensajeAjileyInstantaneo.value = `¡Ambos consiguieron 51 puntos exactos (Doble Ajiley)! Gana por mano el jugador humano.`;
-      mensagemResultado.value = `⭐ <b>¡Ajiley para ambos! Lograste 51 puntos exactos (${resHumano.naipe}).</b>`;
+      vitoriaMaoAtual.value = true;
+      mensajeAjileyInstantaneo.value = t.value.bothAjileyBanner;
+      mensagemResultado.value = formatPlainResult(
+        t.value.bothAjileyResult(resHumano.pontos, resHumano.naipe),
+      );
     } else if (resHumano.pontos === 51) {
-      mensajeAjileyInstantaneo.value = `¡Cantaste Ajiley con 51 puntos exactos en la mano ${maoAtual.value}!`;
-      mensagemResultado.value = `🎉 <b>¡AJILEY! Conseguiste 51 puntos exactos (${resHumano.naipe}). ¡Victoria instantánea de la mano!</b>`;
+      vitoriaMaoAtual.value = true;
+      mensajeAjileyInstantaneo.value = t.value.playerAjileyBanner(maoAtual.value);
+      mensagemResultado.value = formatPlainResult(t.value.playerAjileyResult(resHumano.naipe));
     } else {
-      mensajeAjileyInstantaneo.value = `¡La IA cantó Ajiley con 51 puntos exactos (${resAI.naipe})!`;
-      mensagemResultado.value = `🤖 <b>¡AJILEY de la IA! Consiguió 51 puntos exactos (${resAI.naipe}).</b>`;
+      vitoriaMaoAtual.value = false;
+      mensajeAjileyInstantaneo.value = t.value.aiAjileyBanner(resAI.naipe);
+      mensagemResultado.value = formatPlainResult(t.value.aiAjileyResult(resAI.naipe));
     }
 
-    triggerWinEffects();
+    sound.playAjiley51();
+    triggerWinEffects('match');
 
     if (maoAtual.value >= 3 && totalHumano.value !== totalIA.value) {
-      setTimeout(() => verificarFimPartida(), 1500);
+      pendingTimeoutId = window.setTimeout(() => verificarFimPartida(), 1500);
     } else if (maoAtual.value >= 4) {
-      setTimeout(() => verificarFimPartida(), 1500);
+      pendingTimeoutId = window.setTimeout(() => verificarFimPartida(), 1500);
     }
   }
 };
@@ -500,8 +653,10 @@ const verificarAjileyInstantaneo = () => {
 const iniciarProximaMano = () => {
   maoAtual.value++;
   if (maoAtual.value === 4 && totalHumano.value === totalIA.value) {
-    historicoHumano.value.push(0);
-    historicoIA.value.push(0);
+    while (historicoHumano.value.length < 4) {
+      historicoHumano.value.push(0);
+      historicoIA.value.push(0);
+    }
     iniciarMao();
   } else if (maoAtual.value > 3 && totalHumano.value !== totalIA.value) {
     verificarFimPartida();
@@ -512,26 +667,33 @@ const iniciarProximaMano = () => {
   }
 };
 
-const apostar = (valor: number) => {
+const resolverApuestaComIA = (valor: number, duplicada: boolean) => {
+  if (turnoAguardandoIA.value) return;
   pote.value += valor * 2;
   fichasHumano.value -= valor;
   fichasIA.value -= valor;
+  sound.playBet(duplicada);
+
+  if (duplicada) {
+    mensagemStatus.value = t.value.doubleBet20;
+  }
 
   turnoAguardandoIA.value = true;
-  mensagemStatus.value = '🤖 La IA está evaluando sus cartas...';
+  mensagemStatus.value = t.value.aiThinking;
 
-  setTimeout(() => {
+  pendingTimeoutId = window.setTimeout(() => {
     turnoAguardandoIA.value = false;
     const resAI = avaliarMaoAjiley(maoAI.value);
 
-    const limiarPuntuacao = faseJogo.value === 'APUESTA_1' ? 10 : 25;
-    const decidePassar = resAI.pontos < limiarPuntuacao && Math.random() < 0.4;
+    const limiarPuntuacao = duplicada ? 30 : faseJogo.value === 'APUESTA_1' ? 10 : 25;
+    const chancePassar = duplicada ? 0.6 : 0.4;
+    const decidePassar = resAI.pontos < limiarPuntuacao && Math.random() < chancePassar;
 
     if (decidePassar) {
-      mensagemStatus.value = '🤖 La IA consideró que su mano es débil y decidió pasar (retirarse).';
+      mensagemStatus.value = duplicada ? t.value.aiFoldedDoubleStatus : t.value.aiFoldedStatus;
 
       const idxMao = maoAtual.value - 1;
-      if (historicoHumano.value.length <= idxMao) {
+      while (historicoHumano.value.length <= idxMao) {
         historicoHumano.value.push(0);
         historicoIA.value.push(0);
       }
@@ -539,105 +701,65 @@ const apostar = (valor: number) => {
       historicoHumano.value[idxMao] = resHumanoTemp.pontos;
       historicoIA.value[idxMao] = resAI.pontos;
 
-      mensagemResultado.value = `🎉 <b>¡La IA se retiró de la mano!</b>`;
+      mensagemResultado.value = formatPlainResult(
+        duplicada ? t.value.aiFoldedDoubleResult : t.value.aiFoldedResult,
+      );
 
       if (maoAtual.value >= 3 && totalHumano.value !== totalIA.value) {
         verificarFimPartida();
       } else if (maoAtual.value >= 4) {
         verificarFimPartida();
       } else {
+        vitoriaMaoAtual.value = true;
+        sound.playWinHand();
+        triggerWinEffects('hand');
         faseJogo.value = 'SHOWDOWN';
       }
       return;
     }
 
     if (faseJogo.value === 'APUESTA_1') {
-      mensagemStatus.value = '🤖 La IA aceptó. Recibiendo 3 cartas adicionales (total 5)...';
-      setTimeout(() => {
+      mensagemStatus.value = duplicada
+        ? t.value.aiAcceptedDoubleStatus
+        : t.value.aiAcceptedDealStatus;
+      pendingTimeoutId = window.setTimeout(() => {
         maoHumano.value.push(baralhoAtual.pop()!, baralhoAtual.pop()!, baralhoAtual.pop()!);
         maoAI.value.push(baralhoAtual.pop()!, baralhoAtual.pop()!, baralhoAtual.pop()!);
+        sound.playDeal();
 
         verificarAjileyInstantaneo();
         if (temAjileyInstantaneo.value) return;
 
         faseJogo.value = 'APUESTA_2';
-        mensagemStatus.value = 'Segunda ronda de apuestas (10 fichas).';
+        mensagemStatus.value = t.value.phaseBet2;
       }, 1000);
     } else if (faseJogo.value === 'APUESTA_2') {
       faseJogo.value = 'DESCARTE';
-      mensagemStatus.value = 'Selecciona las cartas que deseas cambiar y confirma.';
+      mensagemStatus.value = `${t.value.selectCardsPrompt} ${t.value.confirmDiscard}.`;
     } else if (faseJogo.value === 'APUESTA_3') {
       faseJogo.value = 'SHOWDOWN';
       calcularResultadoFinal();
     }
   }, 1200);
+};
+
+const apostar = (valor: number) => {
+  resolverApuestaComIA(valor, false);
 };
 
 const duplicarApuesta = () => {
-  const valorDuplicado = 20;
-  pote.value += valorDuplicado * 2;
-  fichasHumano.value -= valorDuplicado;
-  fichasIA.value -= valorDuplicado;
-
-  mensagemStatus.value = '🔥 ¡Apuesta duplicada a 20 fichas por jugador! El pozo arde.';
-
-  turnoAguardandoIA.value = true;
-  setTimeout(() => {
-    turnoAguardandoIA.value = false;
-    const resAI = avaliarMaoAjiley(maoAI.value);
-
-    const decidePassar = resAI.pontos < 30 && Math.random() < 0.6;
-
-    if (decidePassar) {
-      mensagemStatus.value = '🤖 La IA se asustó con la apuesta doble y decidió retirarse.';
-      const idxMao = maoAtual.value - 1;
-      if (historicoHumano.value.length <= idxMao) {
-        historicoHumano.value.push(0);
-        historicoIA.value.push(0);
-      }
-      const resHumanoTemp = avaliarMaoAjiley(maoHumano.value);
-      historicoHumano.value[idxMao] = resHumanoTemp.pontos;
-      historicoIA.value[idxMao] = resAI.pontos;
-
-      mensagemResultado.value = `🎉 <b>¡La IA se retiró tras tu apuesta doble!</b>`;
-
-      if (maoAtual.value >= 3 && totalHumano.value !== totalIA.value) {
-        verificarFimPartida();
-      } else if (maoAtual.value >= 4) {
-        verificarFimPartida();
-      } else {
-        faseJogo.value = 'SHOWDOWN';
-      }
-      return;
-    }
-
-    if (faseJogo.value === 'APUESTA_1') {
-      mensagemStatus.value = '🤖 La IA aceptó el desafío doble. Recibiendo cartas...';
-      setTimeout(() => {
-        maoHumano.value.push(baralhoAtual.pop()!, baralhoAtual.pop()!, baralhoAtual.pop()!);
-        maoAI.value.push(baralhoAtual.pop()!, baralhoAtual.pop()!, baralhoAtual.pop()!);
-
-        verificarAjileyInstantaneo();
-        if (temAjileyInstantaneo.value) return;
-
-        faseJogo.value = 'APUESTA_2';
-        mensagemStatus.value = 'Segunda ronda de apuestas.';
-      }, 1000);
-    } else if (faseJogo.value === 'APUESTA_2') {
-      faseJogo.value = 'DESCARTE';
-      mensagemStatus.value = 'Selecciona las cartas que deseas cambiar y confirma.';
-    } else if (faseJogo.value === 'APUESTA_3') {
-      faseJogo.value = 'SHOWDOWN';
-      calcularResultadoFinal();
-    }
-  }, 1200);
+  resolverApuestaComIA(20, true);
 };
 
 const passarRodada = () => {
-  mensagemStatus.value = 'Te retiraste de la mano.';
+  clearPendingTimeout();
+  turnoAguardandoIA.value = false;
+  vitoriaMaoAtual.value = false;
+  sound.playFold();
+  mensagemStatus.value = t.value.playerFoldedStatus;
 
   const idxMao = maoAtual.value - 1;
-  if (historicoHumano.value.length <= idxMao) {
+  while (historicoHumano.value.length <= idxMao) {
     historicoHumano.value.push(0);
     historicoIA.value.push(0);
   }
@@ -646,7 +768,7 @@ const passarRodada = () => {
   historicoHumano.value[idxMao] = resHumanoTemp.pontos;
   historicoIA.value[idxMao] = resAITemp.pontos;
 
-  mensagemResultado.value = `🤖 Te retiraste de la mano.`;
+  mensagemResultado.value = formatPlainResult(t.value.playerFoldedResult);
 
   if (maoAtual.value >= 3 && totalHumano.value !== totalIA.value) {
     verificarFimPartida();
@@ -658,7 +780,8 @@ const passarRodada = () => {
 };
 
 const toggleSelecionarCarta = (index: number) => {
-  if (faseJogo.value !== 'DESCARTE') return;
+  if (faseJogo.value !== 'DESCARTE' || turnoAguardandoIA.value) return;
+  sound.playCardSelect();
   const pos = cartasSelecionadasDescarte.value.indexOf(index);
   if (pos > -1) {
     cartasSelecionadasDescarte.value.splice(pos, 1);
@@ -684,12 +807,13 @@ const executarDescarte = () => {
     const novaCartaAI = baralhoAtual.pop();
     if (novaCartaAI) maoAI.value.push(novaCartaAI);
   }
+  sound.playDiscard();
 
   verificarAjileyInstantaneo();
   if (temAjileyInstantaneo.value) return;
 
   faseJogo.value = 'APUESTA_3';
-  mensagemStatus.value = 'Tercera y última ronda de apuestas antes de mostrar cartas.';
+  mensagemStatus.value = t.value.phaseBet3;
 };
 
 const calcularPontosCarta = (carta: string) => {
@@ -738,19 +862,30 @@ const calcularResultadoFinal = () => {
   const resAI = avaliarMaoAjiley(maoAI.value);
 
   const idxMao = maoAtual.value - 1;
-  if (historicoHumano.value.length <= idxMao) {
+  while (historicoHumano.value.length <= idxMao) {
     historicoHumano.value.push(0);
     historicoIA.value.push(0);
   }
   historicoHumano.value[idxMao] = resHumano.pontos;
   historicoIA.value[idxMao] = resAI.pontos;
 
-  let resultado = `Tu mano: <b>${resHumano.pontos} pts</b> (${resHumano.naipe})<br>IA: <b>${resAI.pontos} pts</b> (${resAI.naipe})<br>`;
+  let resultado =
+    formatPlainResult(t.value.handScoreLine(t.value.you, resHumano.pontos, resHumano.naipe)) +
+    '\n' +
+    formatPlainResult(t.value.handScoreLine(t.value.ai, resAI.pontos, resAI.naipe));
 
-  if (resHumano.pontos >= resAI.pontos) {
-    resultado += `🎉 <b>¡Ganaste la mano ${maoAtual.value}!</b>`;
+  if (resHumano.pontos > resAI.pontos) {
+    resultado += '\n' + formatPlainResult(t.value.youWonHand(maoAtual.value));
+    vitoriaMaoAtual.value = true;
+    sound.playWinHand();
+    triggerWinEffects('hand');
+  } else if (resHumano.pontos < resAI.pontos) {
+    resultado += '\n' + formatPlainResult(t.value.aiWonHand(maoAtual.value));
+    vitoriaMaoAtual.value = false;
+    sound.playLoseHand();
   } else {
-    resultado += `🤖 <b>La IA ganó la mano ${maoAtual.value}.</b>`;
+    resultado += '\n' + `${t.value.hand} ${maoAtual.value}: ${resHumano.pontos} pts`;
+    vitoriaMaoAtual.value = false;
   }
 
   mensagemResultado.value = resultado;
@@ -761,53 +896,80 @@ const calcularResultadoFinal = () => {
     historicoHumano.value.length === 3
   ) {
     faseJogo.value = 'SHOWDOWN';
-    mensagemStatus.value =
-      '¡Empate exacto de puntos en la grade! Se jugará una mano adicional de desempate.';
+    mensagemStatus.value = t.value.tiebreakerTriggeredStatus;
   } else if (maoAtual.value >= 3 && totalHumano.value !== totalIA.value) {
     verificarFimPartida();
   } else if (maoAtual.value >= 4) {
     verificarFimPartida();
   } else {
     faseJogo.value = 'SHOWDOWN';
-    mensagemStatus.value = `Mano ${maoAtual.value} finalizada. Las fichas permanecen en el pozo. Prepara la siguiente.`;
+    mensagemStatus.value = t.value.handFinishedStatus(maoAtual.value);
   }
 };
 
 const verificarFimPartida = () => {
   faseJogo.value = 'FIN_PARTIDA';
-  let finalMsg = `Puntuación total (Grade) — Tú: <b>${totalHumano.value} pts</b> | IA: <b>${totalIA.value} pts</b><br><br>`;
+  let finalMsg = formatPlainResult(
+    t.value.matchSummaryHeader(
+      t.value.gridTotal,
+      t.value.you,
+      totalHumano.value,
+      t.value.ai,
+      totalIA.value,
+    ),
+  );
 
   const premioPozoTotal = pote.value;
 
   if (totalHumano.value > totalIA.value) {
     fichasHumano.value += premioPozoTotal;
     pote.value = 0;
-    finalMsg += `👑 <span class="text-amber-3 text-weight-bold">¡TRIUNFO ÉPICO! Conquistaste la victoria y barriste con todo el pozo acumulado (${premioPozoTotal} fichas). ¡Eres el gran Maestro del Ajiley!</span>`;
-    triggerWinEffects();
+    finalMsg += '\n' + formatPlainResult(t.value.epicWinText(premioPozoTotal, t.value.chipsUnit));
+    sound.playMatchWin();
+    triggerWinEffects('match');
   } else if (totalHumano.value < totalIA.value) {
     fichasIA.value += premioPozoTotal;
     pote.value = 0;
-    finalMsg += `🤖 <b>La IA ganó la partida y se lleva todo el pozo acumulado (${premioPozoTotal} fichas).</b>`;
+    finalMsg +=
+      '\n' + formatPlainResult(t.value.aiWinMatchText(premioPozoTotal, t.value.chipsUnit));
+    sound.playLoseHand();
   } else {
     const mitad = Math.floor(premioPozoTotal / 2);
     fichasHumano.value += mitad;
     fichasIA.value += mitad;
     pote.value = 0;
-    finalMsg += `🤝 <b>¡Empate absoluto! Se reparte el pozo acumulado (${premioPozoTotal} fichas).</b>`;
-    triggerWinEffects();
+    finalMsg += '\n' + formatPlainResult(t.value.tieMatchText(premioPozoTotal, t.value.chipsUnit));
   }
 
   mensagemResultadoFinal.value = finalMsg;
-  mensagemStatus.value = 'Partida finalizada. Pozo entregado al ganador.';
+  mensagemStatus.value = t.value.matchFinishedStatus;
 };
 
 const exitGame = () => {
-  window.close();
-  router.push('/');
+  clearPendingTimeout();
+  stopWinEffects();
+  if (activeGameplayReported) {
+    activeGameplayReported = false;
+    gamealia.gameplayStop();
+  }
+  void router.replace('/').catch(() => {
+    // Ignora navegação redundante ou cancelada
+  });
 };
 
-onMounted(() => {
+onMounted(async () => {
+  await gamealia.init();
   reiniciarPartidaCompleta();
+  gamealia.loadingStop();
+});
+
+onUnmounted(() => {
+  clearPendingTimeout();
+  stopWinEffects();
+  if (activeGameplayReported) {
+    activeGameplayReported = false;
+    gamealia.gameplayStop();
+  }
 });
 </script>
 
@@ -957,11 +1119,15 @@ onMounted(() => {
   box-shadow: 0 8px 25px rgba(0, 0, 0, 0.9);
 }
 
+.win-hand-box {
+  animation: winGlowPulse 1.3s infinite alternate;
+  border-color: #ffd700 !important;
+}
+
 .win-glow-box {
   animation: winGlowPulse 1.5s infinite alternate;
 }
 
-/* EFECTO ESPECIAL DE TRIUNFO ÉPICO PARA EL HUMANO */
 .win-glory-box {
   animation: winGloryPulse 1.2s infinite alternate;
   background: radial-gradient(circle, rgba(20, 60, 40, 0.95) 0%, rgba(5, 20, 15, 0.95) 100%);

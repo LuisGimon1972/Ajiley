@@ -50,8 +50,7 @@ export default defineConfig((/* ctx */) => {
 
       // rebuildCache: true, // rebuilds Vite/linter/etc cache on startup
 
-      //publicPath: './',
-      publicPath: '/ajiley-master-game/',
+      publicPath: './',
       // analyze: true,
       // env: {},
       // rawDefine: {}
@@ -62,9 +61,8 @@ export default defineConfig((/* ctx */) => {
 
       extendViteConf(viteConf) {
         viteConf.base = './';
-        //viteConf.base = '/truco-game-web/';
       },
-      //viteVuePluginOptions: {},
+      // viteVuePluginOptions: {},
 
       vitePlugins: [
         [
@@ -194,7 +192,7 @@ export default defineConfig((/* ctx */) => {
       builder: {
         // https://www.electron.build/configuration
 
-        appId: 'solitairegame',
+        appId: 'ajileymastergame',
       },
     },
 
