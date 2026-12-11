@@ -31,11 +31,12 @@ const SUIT_LABELS: Record<AjileyLocale, Record<CanonicalSuitKey, string>> = {
 };
 
 const CANONICAL_SUITS: ReadonlySet<CanonicalSuitKey> = new Set(['copa', 'oro', 'espada', 'basto']);
+const LOCALE_SET: ReadonlySet<string> = new Set(AJILEY_LOCALES);
 
 function resolveLocale(locale?: string | null): AjileyLocale {
   if (!locale) return 'es';
-  const normalized = locale.toLowerCase().trim() as AjileyLocale;
-  return AJILEY_LOCALES.includes(normalized) ? normalized : 'es';
+  const base = locale.toLowerCase().trim().split(/[-_]/)[0] ?? 'es';
+  return LOCALE_SET.has(base) ? (base as AjileyLocale) : 'es';
 }
 
 export function toCanonicalSuit(suit?: string | null): CanonicalSuitKey | null {
@@ -154,7 +155,7 @@ export const AJILEY_LOCALE_COPY: Record<AjileyLocale, AjileyLocaleCopy> = {
     phaseDiscard: 'Fase de Descarte (Cambio)',
     phaseBet3: '3.ª Ronda de Apuestas (10 fichas)',
     phaseShowdown: 'Conteo Final',
-    initialPrompt: 'Haz clic en "Nueva Partida" para comenzar El Ajiley.',
+    initialPrompt: 'Haz clic en "Nueva Partida" para comenzar Ajiley.',
     instantAjileyBanner: '⭐ ¡¡¡ AJILEY 51 EXACTOS !!! ⭐',
     opponentAi: 'Oponente (IA)',
     cardsLabel: 'Cartas',
@@ -164,22 +165,22 @@ export const AJILEY_LOCALE_COPY: Record<AjileyLocale, AjileyLocaleCopy> = {
     matchFinishedTitle: '👑 ¡Partida Finalizada!',
     playNewMatch: 'Jugar Nueva Partida',
     phaseLabel: 'Fase',
-    betCall10: 'Apostar / Igualar (10)',
-    doubleBet20: 'Duplicar Apuesta (20)',
+    betCall10: 'Igualar (10)',
+    doubleBet20: 'Doblar (20)',
     foldPass: 'Pasar',
     aiThinking: '🤖 La IA está pensando su jugada...',
     selectCardsPrompt: 'Selecciona cartas:',
     confirmDiscard: 'Confirmar Descarte',
     yourHand: 'Tu Mano',
-    clickToSwap: 'Haz clic para cambiar',
+    clickToSwap: 'Toca para cambiar',
     rulesTitle: 'Reglas del Ajiley (51)',
     rulesBody: `• Objetivo: Sumar la mayor puntuación posible con cartas del mismo palo.
 • Comodín: El 7 de oros actúa como comodín sumando 10 puntos al mejor palo.
-• Ajiley Automático: Si un jugador consigue exactamente 51 puntos, canta ¡Ajiley! y gana la mano de forma instantánea con efectos especiales.
-• Duplicar Apuesta: Puedes arriesgar el doble (20 fichas por jugador) durante las rondas de apuestas para aumentar la tensión y las ganancias.
-• Fase de Descarte: Tras recibir las cartas, puedes seleccionar las cartas que no te sirvan y cambiarlas por nuevas del mazo para mejorar tu jugada.
-• Rendición (Pasar): Si consideras que tu mano es muy débil durante las rondas de apuestas, puedes retirarte de la mano para evitar perder más fichas en el pozo.
-• Apuestas y Pozo Acumulativo: Las fichas apostadas van directamente al pozo central y se acumulan mano a mano sin regresar a los jugadores. El ganador absoluto de la partida se lleva todo el pozo acumulado.`,
+• Ajiley Automático: Si un jugador consigue exactamente 51 puntos, canta ¡Ajiley! y gana la mano de forma instantánea.
+• Doblar Apuesta: Puedes arriesgar el doble (20 fichas por jugador) durante las rondas de apuestas.
+• Fase de Descarte: Selecciona las cartas que quieras cambiar por nuevas del mazo.
+• Pasar / Retirarse: Si tu mano es débil, puedes pasar para evitar perder más fichas en el pozo.
+• Pozo Acumulativo: Las fichas apostadas van al pozo central y el ganador de la partida se lleva todo el pozo.`,
     gotIt: 'Entendido',
     handStartedStatus: (hand, phaseText) => `Mano ${hand} — ${phaseText}.`,
     bothAjileyBanner: '¡Ambos consiguieron 51 puntos exactos (Doble Ajiley)!',
@@ -233,7 +234,7 @@ export const AJILEY_LOCALE_COPY: Record<AjileyLocale, AjileyLocaleCopy> = {
     phaseDiscard: 'Fase de Descarte (Troca)',
     phaseBet3: '3.ª Rodada de Apostas (10 fichas)',
     phaseShowdown: 'Contagem Final',
-    initialPrompt: 'Clique em "Nova Partida" para começar O Ajiley.',
+    initialPrompt: 'Toque em "Nova Partida" para começar o Ajiley.',
     instantAjileyBanner: '⭐ AJILEY 51 EXATOS! ⭐',
     opponentAi: 'Oponente (IA)',
     cardsLabel: 'Cartas',
@@ -243,21 +244,21 @@ export const AJILEY_LOCALE_COPY: Record<AjileyLocale, AjileyLocaleCopy> = {
     matchFinishedTitle: '👑 Partida Finalizada!',
     playNewMatch: 'Jogar Nova Partida',
     phaseLabel: 'Fase',
-    betCall10: 'Apostar / Igualar (10)',
-    doubleBet20: 'Dobrar Aposta (20)',
+    betCall10: 'Igualar (10)',
+    doubleBet20: 'Dobrar (20)',
     foldPass: 'Passar',
     aiThinking: '🤖 A IA está pensando na jogada...',
     selectCardsPrompt: 'Selecione cartas:',
     confirmDiscard: 'Confirmar Descarte',
     yourHand: 'Sua Mão',
-    clickToSwap: 'Clique para trocar',
+    clickToSwap: 'Toque para trocar',
     rulesTitle: 'Regras do Ajiley (51)',
     rulesBody: `• Objetivo: Somar a maior pontuação possível com cartas do mesmo naipe.
 • Coringa: O 7 de ouros atua como coringa somando 10 pontos ao melhor naipe.
-• Ajiley Automático: Se um jogador fizer exatamente 51 pontos, canta Ajiley e vence a mão instantaneamente com efeitos especiais.
+• Ajiley Automático: Se um jogador fizer exatamente 51 pontos, canta Ajiley e vence a mão instantaneamente.
 • Dobrar Aposta: Você pode arriscar o dobro (20 fichas por jogador) nas rodadas de apostas.
 • Fase de Descarte: Selecione as cartas que quiser trocar por novas do baralho.
-• Desistir (Passar): Se a mão estiver fraca, você pode passar para evitar perder mais fichas no pote.
+• Passar: Se a mão estiver fraca, você pode passar para evitar perder mais fichas no pote.
 • Pote Acumulativo: As fichas vão para o pote central e o vencedor geral leva o pote acumulado.`,
     gotIt: 'Entendi',
     handStartedStatus: (hand, phaseText) => `Mão ${hand} — ${phaseText}.`,
@@ -312,7 +313,7 @@ export const AJILEY_LOCALE_COPY: Record<AjileyLocale, AjileyLocaleCopy> = {
     phaseDiscard: 'Discard Phase (Swap)',
     phaseBet3: '3rd Betting Round (10 chips)',
     phaseShowdown: 'Final Count',
-    initialPrompt: 'Click "New Match" to start Ajiley.',
+    initialPrompt: 'Tap "New Match" to start Ajiley.',
     instantAjileyBanner: '⭐ EXACT 51 AJILEY! ⭐',
     opponentAi: 'Opponent (AI)',
     cardsLabel: 'Cards',
@@ -322,21 +323,21 @@ export const AJILEY_LOCALE_COPY: Record<AjileyLocale, AjileyLocaleCopy> = {
     matchFinishedTitle: '👑 Match Over!',
     playNewMatch: 'Play New Match',
     phaseLabel: 'Phase',
-    betCall10: 'Bet / Call (10)',
-    doubleBet20: 'Double Bet (20)',
-    foldPass: 'Fold / Pass',
+    betCall10: 'Call (10)',
+    doubleBet20: 'Double (20)',
+    foldPass: 'Fold',
     aiThinking: '🤖 AI is thinking about its move...',
     selectCardsPrompt: 'Select cards:',
     confirmDiscard: 'Confirm Discard',
     yourHand: 'Your Hand',
-    clickToSwap: 'Click to swap',
+    clickToSwap: 'Tap to swap',
     rulesTitle: 'Ajiley (51) Rules',
     rulesBody: `• Goal: Score as high as possible with cards of the same suit.
-• Wildcard: The 7 of coins/gold acts as a wildcard adding 10 points to the best suit.
+• Wildcard: The 7 of coins acts as a wildcard adding 10 points to the best suit.
 • Instant Ajiley: Reaching exactly 51 points wins the hand immediately.
 • Double Bet: Risk double (20 chips per player) during betting rounds.
 • Discard Phase: Select cards to swap for new ones from the deck.
-• Pass / Fold: Fold when your hand is weak to avoid losing more chips to the pot.
+• Fold: Fold when your hand is weak to avoid losing more chips to the pot.
 • Accumulated Pot: Bets go to the central pot and the overall winner claims it.`,
     gotIt: 'Got it',
     handStartedStatus: (hand, phaseText) => `Hand ${hand} — ${phaseText}.`,
@@ -389,7 +390,7 @@ export const AJILEY_LOCALE_COPY: Record<AjileyLocale, AjileyLocaleCopy> = {
     phaseDiscard: 'Abwurfphase (Tausch)',
     phaseBet3: '3. Einsatzrunde (10 Chips)',
     phaseShowdown: 'Endwertung',
-    initialPrompt: 'Klicke auf "Neues Spiel", um Ajiley zu starten.',
+    initialPrompt: 'Tippe auf "Neues Spiel", um Ajiley zu starten.',
     instantAjileyBanner: '⭐ EXAKTES 51 AJILEY! ⭐',
     opponentAi: 'Gegner (KI)',
     cardsLabel: 'Karten',
@@ -399,17 +400,17 @@ export const AJILEY_LOCALE_COPY: Record<AjileyLocale, AjileyLocaleCopy> = {
     matchFinishedTitle: '👑 Spiel beendet!',
     playNewMatch: 'Neues Spiel starten',
     phaseLabel: 'Phase',
-    betCall10: 'Setzen / Mitgehen (10)',
-    doubleBet20: 'Einsatz verdoppeln (20)',
+    betCall10: 'Mitgehen (10)',
+    doubleBet20: 'Doppelt (20)',
     foldPass: 'Passen',
     aiThinking: '🤖 Die KI überlegt ihren Zug...',
     selectCardsPrompt: 'Karten wählen:',
     confirmDiscard: 'Abwurf bestätigen',
     yourHand: 'Deine Hand',
-    clickToSwap: 'Klicken zum Tauschen',
+    clickToSwap: 'Tippen zum Tauschen',
     rulesTitle: 'Ajiley-(51)-Regeln',
     rulesBody: `• Ziel: Möglichst viele Punkte mit Karten derselben Farbe erzielen.
-• Joker: Die 7 in Münzen/Gold zählt als Joker und addiert 10 Punkte auf die beste Farbe.
+• Joker: Die 7 in Münzen zählt als Joker und addiert 10 Punkte auf die beste Farbe.
 • Sofort-Ajiley: Exakt 51 Punkte gewinnen die Runde sofort.
 • Einsatz verdoppeln: Setze doppelt (20 Chips pro Spieler) in den Einsatzrunden.
 • Abwurfphase: Wähle Karten zum Tauschen aus dem Stapel.

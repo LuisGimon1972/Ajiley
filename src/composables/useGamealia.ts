@@ -9,6 +9,10 @@ export interface GamealiaCallbacks {
   onResume?: () => void;
 }
 
+export interface UseGamealiaOptions {
+  allowedOrigins?: string[];
+}
+
 export interface UseGamealiaReturn {
   locale: Ref<SupportedLocale>;
   isReady: Ref<boolean>;
@@ -63,11 +67,16 @@ function getSdk(): GamealiaSdkInstance | undefined {
   return window.Gamealia ?? window.GamealiaSDK ?? window.gamealia;
 }
 
-export function useGamealia(callbacks: GamealiaCallbacks = {}): UseGamealiaReturn {
+export function useGamealia(
+  callbacks: GamealiaCallbacks = {},
+  options: UseGamealiaOptions = {},
+): UseGamealiaReturn {
   const locale = ref<SupportedLocale>('es');
   const isReady = ref(false);
 
-  let callbacksRef: GamealiaCallbacks = { ...callbacks };
+  const callbacksRef: GamealiaCallbacks = { ...callbacks };
+  const allowedOrigins = options.allowedOrigins ? new Set(options.allowedOrigins) : null;
+
   let sdkRef: GamealiaSdkInstance | undefined;
   let boundSdk: GamealiaSdkInstance | undefined;
   let isGameplayActive = false;
@@ -78,8 +87,6 @@ export function useGamealia(callbacks: GamealiaCallbacks = {}): UseGamealiaRetur
   let resumeHandler: (() => void) | null = null;
   let localeChangeHandler: ((payload: unknown) => void) | null = null;
   let messageListener: ((event: MessageEvent) => void) | null = null;
-
-  callbacksRef = { ...callbacks };
 
   function applyLocale(rawLocale?: string | null): void {
     if (rawLocale) {
@@ -111,7 +118,7 @@ export function useGamealia(callbacks: GamealiaCallbacks = {}): UseGamealiaRetur
   function bindEvents(sdk?: GamealiaSdkInstance): void {
     unbindEvents();
 
-    if (sdk && sdk !== boundSdk) {
+    if (sdk) {
       boundSdk = sdk;
       muteHandler = () => callbacksRef.onMute?.();
       unmuteHandler = () => callbacksRef.onUnmute?.();
@@ -136,7 +143,10 @@ export function useGamealia(callbacks: GamealiaCallbacks = {}): UseGamealiaRetur
     }
 
     if (typeof window !== 'undefined' && !messageListener) {
-      messageListener = (event: MessageEvent) => handleMessagePayload(event.data);
+      messageListener = (event: MessageEvent) => {
+        if (allowedOrigins && !allowedOrigins.has(event.origin)) return;
+        handleMessagePayload(event.data);
+      };
       window.addEventListener('message', messageListener);
     }
   }
@@ -178,16 +188,21 @@ export function useGamealia(callbacks: GamealiaCallbacks = {}): UseGamealiaRetur
     sdkRef = getSdk();
     bindEvents(sdkRef);
 
+    let resolvedLocale: string | undefined;
+
     if (sdkRef) {
       try {
         const result = await sdkRef.init?.();
-        const resolvedLocale =
+        resolvedLocale =
           (result && typeof result === 'object' ? result.locale : undefined) ??
           sdkRef.getLocale?.();
-        applyLocale(resolvedLocale ?? undefined);
       } catch {
-        resolveFallbackLocale();
+        resolvedLocale = undefined;
       }
+    }
+
+    if (resolvedLocale) {
+      applyLocale(resolvedLocale);
     } else {
       resolveFallbackLocale();
     }

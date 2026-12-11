@@ -73,25 +73,42 @@ export function useAjileySound({ isMuted, isPaused }: UseAjileySoundOptions) {
     const ctx = getOrCreateContext();
     if (!ctx) return;
 
-    const now = ctx.currentTime + delaySec;
+    const safeStart = Math.max(20, freqStart);
+    const safeEnd = Math.max(20, freqEnd);
+    const safeDuration = Math.max(0.01, durationSec);
+    const safeDelay = Math.max(0, delaySec);
+
+    const now = ctx.currentTime + safeDelay;
     const osc = ctx.createOscillator();
     const gain = ctx.createGain();
 
     osc.type = type;
-    osc.frequency.setValueAtTime(freqStart, now);
-    if (freqEnd !== freqStart) {
-      osc.frequency.exponentialRampToValueAtTime(Math.max(20, freqEnd), now + durationSec);
+    osc.frequency.setValueAtTime(safeStart, now);
+    if (safeEnd !== safeStart) {
+      osc.frequency.exponentialRampToValueAtTime(safeEnd, now + safeDuration);
     }
 
     gain.gain.setValueAtTime(0.0001, now);
-    gain.gain.linearRampToValueAtTime(gainPeak, now + 0.015);
-    gain.gain.exponentialRampToValueAtTime(0.0001, now + durationSec);
+    gain.gain.linearRampToValueAtTime(
+      Math.max(0.0002, gainPeak),
+      now + Math.min(0.015, safeDuration * 0.3),
+    );
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + safeDuration);
 
     osc.connect(gain);
     gain.connect(ctx.destination);
 
+    osc.onended = () => {
+      try {
+        osc.disconnect();
+        gain.disconnect();
+      } catch {
+        // Ignora se já desconectado
+      }
+    };
+
     osc.start(now);
-    osc.stop(now + durationSec + 0.02);
+    osc.stop(now + safeDuration + 0.02);
   }
 
   function playCardSelect(): void {

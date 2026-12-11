@@ -1,156 +1,152 @@
 <template>
-  <q-page class="flex flex-center text-white q-pa-xs ajiley-page">
-    <div
-      class="game-container column items-center q-gutter-xs q-pa-sm q-pa-md-md relative-position"
-      style="max-width: 750px; width: 100%"
-    >
-      <!-- Grade de Pontuação -->
-      <div class="score-grid-box">
-        <table class="score-table">
-          <thead>
-            <tr>
-              <th>{{ t.gridPlayer }}</th>
-              <th>1</th>
-              <th>2</th>
-              <th>3</th>
-              <th v-if="showTiebreakerColumn">4</th>
-              <th>{{ t.gridTotal }}</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <td>
-                <b>{{ t.you }}</b>
-              </td>
-              <td>{{ historicoHumano[0] || '-' }}</td>
-              <td>{{ historicoHumano[1] || '-' }}</td>
-              <td>{{ historicoHumano[2] || '-' }}</td>
-              <td v-if="showTiebreakerColumn">{{ historicoHumano[3] || '-' }}</td>
-              <td>
-                <b>{{ totalHumano }}</b>
-              </td>
-            </tr>
-            <tr>
-              <td>
-                <b>{{ t.ai }}</b>
-              </td>
-              <td>{{ historicoIA[0] || '-' }}</td>
-              <td>{{ historicoIA[1] || '-' }}</td>
-              <td>{{ historicoIA[2] || '-' }}</td>
-              <td v-if="showTiebreakerColumn">{{ historicoIA[3] || '-' }}</td>
-              <td>
-                <b>{{ totalIA }}</b>
-              </td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-
-      <!-- Pozo Acumulado -->
-      <div class="table-pot-display-top row items-center q-px-sm q-py-xs">
-        <q-icon name="casino" color="amber-4" size="xs" class="q-mr-xs" />
-        <span class="text-caption text-weight-bold text-amber-3">{{ t.pot }}:</span>
-        <span class="text-caption text-weight-bold text-white q-ml-xs">
-          {{ pote }} {{ t.chipsUnit }}
+  <q-page class="ajiley-page column items-center justify-center text-white">
+    <div class="game-shell column no-wrap">
+      <!-- Título Superior -->
+      <div class="top-title-bar row items-center justify-between no-wrap">
+        <div class="row items-center no-wrap min-w-0">
+          <q-icon name="style" color="amber-4" size="18px" class="q-mr-xs shrink-0" />
+          <h1 class="game-main-title ellipsis q-ma-none">{{ t.gameTitle }}</h1>
+        </div>
+        <span class="hand-badge">
+          {{ t.hand }} {{ maoAtual }}/{{ showTiebreakerColumn ? `4 (${t.tiebreaker})` : '3' }}
         </span>
       </div>
 
-      <!-- Encabezado / Título y Marcador -->
-      <div
-        class="column items-center q-gutter-xs w-full q-px-xs top-header-section"
-        style="width: 100%"
-      >
-        <div class="row items-center justify-between w-full q-px-sm">
-          <div class="text-subtitle1 text-weight-bold text-white tracking-wide text-shadow">
-            {{ t.gameTitle }}
+      <!-- Barra Superior: Placar e Pozo -->
+      <header class="top-hud row items-stretch justify-between">
+        <div class="score-panel col">
+          <table class="score-table">
+            <thead>
+              <tr>
+                <th>{{ t.gridPlayer }}</th>
+                <th>1</th>
+                <th>2</th>
+                <th>3</th>
+                <th v-if="showTiebreakerColumn">4</th>
+                <th>{{ t.gridTotal }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td class="player-name-cell">
+                  <b>{{ t.you }}</b>
+                </td>
+                <td>{{ historicoHumano[0] || '-' }}</td>
+                <td>{{ historicoHumano[1] || '-' }}</td>
+                <td>{{ historicoHumano[2] || '-' }}</td>
+                <td v-if="showTiebreakerColumn">{{ historicoHumano[3] || '-' }}</td>
+                <td class="total-cell">
+                  <b>{{ totalHumano }}</b>
+                </td>
+              </tr>
+              <tr>
+                <td class="player-name-cell">
+                  <b>{{ t.ai }}</b>
+                </td>
+                <td>{{ historicoIA[0] || '-' }}</td>
+                <td>{{ historicoIA[1] || '-' }}</td>
+                <td>{{ historicoIA[2] || '-' }}</td>
+                <td v-if="showTiebreakerColumn">{{ historicoIA[3] || '-' }}</td>
+                <td class="total-cell">
+                  <b>{{ totalIA }}</b>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="pot-and-meta column justify-center items-end">
+          <div class="pot-pill row items-center no-wrap">
+            <q-icon name="monetization_on" color="amber-4" size="16px" class="q-mr-xs" />
+            <span class="pot-label">{{ t.pot }}:</span>
+            <span class="pot-value q-ml-xs">{{ pote }} {{ t.chipsUnit }}</span>
           </div>
-          <q-badge color="amber-9" class="text-caption text-weight-bold q-px-sm">
-            {{ t.hand }}: {{ maoAtual }} /
-            {{ showTiebreakerColumn ? `4 (${t.tiebreaker})` : '3' }}
-          </q-badge>
+        </div>
+      </header>
+
+      <!-- Fichas e Ações Principais -->
+      <section class="controls-bar column">
+        <div class="chips-row row items-center justify-between no-wrap">
+          <div class="chip-pill col row items-center justify-center no-wrap">
+            <q-icon name="person" color="amber-4" size="15px" class="q-mr-xs" />
+            <span class="ellipsis"
+              >{{ t.yourChips }}: <b>{{ fichasHumano }}</b></span
+            >
+          </div>
+          <div class="chip-pill col row items-center justify-center no-wrap">
+            <q-icon name="smart_toy" color="cyan-3" size="15px" class="q-mr-xs" />
+            <span class="ellipsis"
+              >{{ t.aiChips }}: <b>{{ fichasIA }}</b></span
+            >
+          </div>
         </div>
 
-        <div class="row justify-center items-center q-gutter-sm q-my-none">
-          <q-chip class="game-chip dense" icon="person">
-            {{ t.yourChips }}: {{ fichasHumano }}
-          </q-chip>
-          <q-chip class="game-chip dense" icon="smart_toy">
-            {{ t.aiChips }}: {{ fichasIA }}
-          </q-chip>
-        </div>
-
-        <div class="row justify-center items-center q-gutter-xs flex-wrap q-mt-xs">
+        <div class="toolbar-grid">
           <q-btn
-            color="amber-9"
+            color="amber-5"
             text-color="dark"
             icon="play_arrow"
             :label="t.newGame"
             :disable="turnoAguardandoIA || isPausedByGamealia"
             @click="reiniciarPartidaCompleta"
-            class="action-btn text-weight-bold"
-            dense
+            class="touch-btn toolbar-btn text-weight-bold"
             unelevated
           />
           <q-btn
             color="cyan-8"
-            icon="info"
+            text-color="white"
+            icon="menu_book"
             :label="t.rules"
             @click="mostrarRegras = true"
-            class="action-btn text-weight-bold"
-            dense
+            class="touch-btn toolbar-btn text-weight-bold"
             unelevated
           />
           <q-btn
-            :color="isMuted ? 'grey-7' : 'teal-8'"
+            :color="isMuted ? 'grey-8' : 'teal-7'"
+            text-color="white"
             :icon="isMuted ? 'volume_off' : 'volume_up'"
             :label="isMuted ? t.unmute : t.mute"
             @click="toggleMuteManual"
-            class="action-btn text-weight-bold"
-            dense
+            class="touch-btn toolbar-btn text-weight-bold"
             unelevated
           />
           <q-btn
-            color="negative"
+            color="red-8"
+            text-color="white"
             icon="exit_to_app"
             :label="t.exit"
             @click="exitGame"
-            class="action-btn text-weight-bold"
-            dense
+            class="touch-btn toolbar-btn text-weight-bold"
             unelevated
           />
         </div>
+      </section>
+
+      <!-- Banner de Status -->
+      <div class="status-ribbon row items-center justify-between no-wrap">
+        <span class="status-text">{{ mensagemStatus }}</span>
+        <span class="phase-tag">{{ faseAtualTexto }}</span>
       </div>
 
-      <div class="status-banner text-amber-3 text-center q-px-sm q-py-xs shadow-1">
-        {{ mensagemStatus }}
-      </div>
-
-      <!-- Tapete de Juego (Mesa) -->
-      <div
-        class="game-table-felt column items-center q-gutter-sm q-pa-sm shadow-10"
-        style="width: 100%"
-      >
-        <div v-if="temAjileyInstantaneo" class="ajiley-alert-box q-pa-sm text-center q-my-xs">
-          <div
-            class="text-h6 text-yellow-3 text-weight-bold uppercase tracking-widest text-shadow-glow"
-          >
-            {{ t.instantAjileyBanner }}
-          </div>
-          <div class="text-caption text-white">{{ mensajeAjileyInstantaneo }}</div>
+      <!-- Mesa de Jogo -->
+      <main class="table-felt col column justify-between items-center">
+        <div v-if="temAjileyInstantaneo" class="ajiley-banner text-center">
+          <div class="ajiley-banner-title">{{ t.instantAjileyBanner }}</div>
+          <div class="ajiley-banner-sub">{{ mensajeAjileyInstantaneo }}</div>
         </div>
 
-        <div class="column items-center">
-          <div class="text-caption text-blue-2 q-mb-none tracking-wider">
-            {{ t.opponentAi }} — {{ t.cardsLabel }}: {{ maoAI.length }}
-          </div>
-          <div class="row q-gutter-xs justify-center">
+        <!-- Mão da IA -->
+        <div class="hand-zone column items-center">
+          <div class="zone-label">{{ t.opponentAi }} · {{ t.cardsLabel }}: {{ maoAI.length }}</div>
+          <div class="cards-row row justify-center no-wrap">
             <div
               v-for="(carta, idx) in maoAI"
               :key="'ai-' + idx"
+              class="card-slot"
               :class="
                 faseJogo === 'SHOWDOWN' || faseJogo === 'FIN_PARTIDA' || temAjileyInstantaneo
-                  ? 'player-card-compact flex flex-center'
-                  : 'table-card-back-compact flex flex-center'
+                  ? 'card-face ai-card'
+                  : 'card-back'
               "
             >
               <img
@@ -158,184 +154,182 @@
                 :src="cartasAtlasSrc"
                 class="atlas-img"
                 :style="getSpriteStyle(carta)"
+                alt=""
               />
-              <span v-else class="text-subtitle1 text-amber-4">🂠</span>
+              <div v-else class="card-back-pattern">
+                <span class="card-back-emblem">51</span>
+              </div>
             </div>
           </div>
         </div>
 
-        <div class="row justify-center items-center w-full q-py-xs">
+        <!-- Centro da Mesa: Resultado ou Controles da Rodada -->
+        <div class="center-stage row justify-center items-center full-width">
           <div
             v-if="faseJogo === 'SHOWDOWN'"
-            class="column items-center q-pa-xs results-table-banner"
-            :class="{ 'win-hand-box': vitoriaMaoAtual }"
+            class="result-card column items-center"
+            :class="{ 'is-win': vitoriaMaoAtual }"
           >
-            <div class="text-subtitle2 text-amber-4 text-weight-bold">
-              {{ t.handResultTitle }} {{ maoAtual }}
-            </div>
-            <div class="text-caption text-center text-white q-my-xs whitespace-pre-line">
+            <div class="result-title">{{ t.handResultTitle }} {{ maoAtual }}</div>
+            <div class="result-body text-center">
               {{ mensagemResultado }}
             </div>
             <q-btn
-              color="amber-7"
+              color="amber-5"
               text-color="dark"
               icon="navigate_next"
               :disable="isPausedByGamealia"
               :label="maoAtual === 3 && totalHumano === totalIA ? t.playTiebreakerHand : t.nextHand"
               @click="iniciarProximaMano"
-              class="text-weight-bold q-px-sm"
-              size="sm"
-              dense
+              class="touch-btn result-cta text-weight-bold"
               unelevated
             />
           </div>
 
           <div
             v-else-if="faseJogo === 'FIN_PARTIDA'"
-            class="column items-center q-pa-xs results-table-banner"
-            :class="totalHumano > totalIA ? 'win-glory-box' : 'win-glow-box'"
+            class="result-card column items-center"
+            :class="totalHumano > totalIA ? 'is-glory' : 'is-win'"
           >
-            <div class="text-subtitle2 text-amber-4 text-weight-bold">
+            <div class="result-title">
               {{ t.matchFinishedTitle }}
             </div>
-            <div class="text-caption text-center text-white q-my-xs whitespace-pre-line">
+            <div class="result-body text-center">
               {{ mensagemResultadoFinal }}
             </div>
             <q-btn
-              color="positive"
+              color="green-6"
+              text-color="white"
               icon="replay"
               :disable="isPausedByGamealia"
               :label="t.playNewMatch"
               @click="reiniciarPartidaCompleta"
-              class="text-weight-bold q-px-sm"
-              size="sm"
-              dense
+              class="touch-btn result-cta text-weight-bold"
               unelevated
             />
           </div>
 
           <template v-else>
-            <div class="row items-center justify-center q-gutter-md w-full">
-              <div class="row items-center q-gutter-xs">
-                <span class="text-caption text-amber-3 text-weight-bold">{{ t.phaseLabel }}:</span>
-                <q-badge
-                  style="border-radius: 6px"
-                  color="orange-8"
-                  class="text-caption q-px-sm q-py-xs"
-                >
-                  {{ faseAtualTexto }}
-                </q-badge>
-              </div>
+            <div
+              v-if="
+                (faseJogo === 'APUESTA_1' ||
+                  faseJogo === 'APUESTA_2' ||
+                  faseJogo === 'APUESTA_3') &&
+                !turnoAguardandoIA &&
+                !isPausedByGamealia
+              "
+              class="bet-actions-grid"
+            >
+              <q-btn
+                color="green-6"
+                text-color="white"
+                icon="paid"
+                :label="t.betCall10"
+                @click="apostar(10)"
+                class="touch-btn bet-btn text-weight-bold"
+                unelevated
+              />
+              <q-btn
+                color="amber-6"
+                text-color="dark"
+                icon="trending_up"
+                :label="t.doubleBet20"
+                @click="duplicarApuesta"
+                class="touch-btn bet-btn text-weight-bold"
+                unelevated
+              />
+              <q-btn
+                color="red-7"
+                text-color="white"
+                icon="block"
+                :label="t.foldPass"
+                @click="passarRodada"
+                class="touch-btn bet-btn bet-btn-fold text-weight-bold"
+                unelevated
+              />
+            </div>
 
-              <div
-                v-if="
-                  (faseJogo === 'APUESTA_1' ||
-                    faseJogo === 'APUESTA_2' ||
-                    faseJogo === 'APUESTA_3') &&
-                  !turnoAguardandoIA &&
-                  !isPausedByGamealia
-                "
-                class="row q-gutter-xs items-center justify-center action-buttons-group"
-              >
-                <q-btn
-                  style="border-radius: 6px"
-                  color="positive"
-                  :label="t.betCall10"
-                  @click="apostar(10)"
-                  size="sm"
-                  unelevated
-                />
-                <q-btn
-                  style="border-radius: 6px"
-                  color="amber-8"
-                  text-color="dark"
-                  :label="t.doubleBet20"
-                  @click="duplicarApuesta"
-                  size="sm"
-                  unelevated
-                />
-                <q-btn
-                  style="border-radius: 6px"
-                  color="negative"
-                  :label="t.foldPass"
-                  @click="passarRodada"
-                  size="sm"
-                  unelevated
-                />
-              </div>
+            <div v-else-if="turnoAguardandoIA" class="thinking-pill row items-center">
+              <q-spinner-dots color="amber-4" size="20px" class="q-mr-xs" />
+              <span>{{ t.aiThinking }}</span>
+            </div>
 
-              <div v-if="turnoAguardandoIA" class="text-caption text-amber-4">
-                {{ t.aiThinking }}
-              </div>
-
-              <div
-                v-if="faseJogo === 'DESCARTE' && !turnoAguardandoIA && !isPausedByGamealia"
-                class="row q-gutter-xs items-center"
-              >
-                <span class="text-caption text-yellow-2">{{ t.selectCardsPrompt }}</span>
-                <q-btn
-                  color="amber-7"
-                  text-color="dark"
-                  :label="t.confirmDiscard"
-                  @click="executarDescarte"
-                  class="text-weight-bold"
-                  dense
-                  size="sm"
-                  unelevated
-                />
-              </div>
+            <div
+              v-else-if="faseJogo === 'DESCARTE' && !turnoAguardandoIA && !isPausedByGamealia"
+              class="discard-bar column items-center"
+            >
+              <span class="discard-hint text-center">{{ t.selectCardsPrompt }}</span>
+              <q-btn
+                color="amber-5"
+                text-color="dark"
+                icon="swap_horiz"
+                :label="t.confirmDiscard"
+                @click="executarDescarte"
+                class="touch-btn discard-cta text-weight-bold"
+                unelevated
+              />
             </div>
           </template>
         </div>
 
-        <div class="column items-center">
-          <div class="text-caption text-blue-2 q-mb-none tracking-wider">
+        <!-- Mão do Jogador -->
+        <div class="hand-zone column items-center">
+          <div class="zone-label">
             {{ t.yourHand }}
-            <span v-if="faseJogo === 'DESCARTE' && !turnoAguardandoIA && !isPausedByGamealia">
-              ({{ t.clickToSwap }})
+            <span
+              v-if="faseJogo === 'DESCARTE' && !turnoAguardandoIA && !isPausedByGamealia"
+              class="swap-hint"
+            >
+              · {{ t.clickToSwap }}
             </span>
           </div>
-          <div class="row q-gutter-xs justify-center player-cards-container">
-            <div
+          <div class="cards-row row justify-center no-wrap">
+            <button
               v-for="(carta, index) in maoHumano"
               :key="'humano-' + index"
-              class="player-card-compact flex flex-center"
+              type="button"
+              class="card-slot card-face player-card"
               :class="{
-                'selected-card': cartasSelecionadasDescarte.includes(index),
-                'disabled-card': faseJogo !== 'DESCARTE' || turnoAguardandoIA || isPausedByGamealia,
+                'is-selected': cartasSelecionadasDescarte.includes(index),
+                'is-disabled': faseJogo !== 'DESCARTE' || turnoAguardandoIA || isPausedByGamealia,
               }"
+              :disabled="faseJogo !== 'DESCARTE' || turnoAguardandoIA || isPausedByGamealia"
               @click="toggleSelecionarCarta(index)"
             >
-              <img :src="cartasAtlasSrc" class="atlas-img" :style="getSpriteStyle(carta)" />
-            </div>
+              <img :src="cartasAtlasSrc" class="atlas-img" :style="getSpriteStyle(carta)" alt="" />
+              <span v-if="cartasSelecionadasDescarte.includes(index)" class="selected-badge">
+                ✓
+              </span>
+            </button>
           </div>
         </div>
-      </div>
+      </main>
 
+      <!-- Modal de Regras -->
       <q-dialog v-model="mostrarRegras">
-        <q-card
-          class="bg-dark text-white q-pa-md dialog-effect"
-          style="max-width: 450px; width: 90vw"
-        >
-          <q-card-section>
-            <div class="text-subtitle1 text-amber-4 text-weight-bold q-mb-sm">
+        <q-card class="rules-dialog text-white">
+          <q-card-section class="row items-center justify-between q-pb-xs">
+            <div class="text-subtitle1 text-amber-4 text-weight-bold">
               {{ t.rulesTitle }}
             </div>
-            <div class="text-grey-3 text-caption column q-gutter-xs">
-              <div v-for="(linha, i) in regrasLinhas" :key="i">
+            <q-btn icon="close" flat round dense color="grey-4" v-close-popup />
+          </q-card-section>
+
+          <q-card-section class="rules-scroll q-pt-xs">
+            <div class="column q-gutter-xs text-grey-2 text-body2">
+              <div v-for="(linha, i) in regrasLinhas" :key="i" class="rule-line">
                 {{ linha }}
               </div>
             </div>
           </q-card-section>
-          <q-card-actions align="right">
+
+          <q-card-actions align="right" class="q-px-md q-pb-md">
             <q-btn
-              style="border-radius: 6px"
               color="amber-5"
               text-color="dark"
               :label="t.gotIt"
               v-close-popup
-              dense
-              size="sm"
+              class="touch-btn text-weight-bold q-px-lg"
               unelevated
             />
           </q-card-actions>
@@ -1015,115 +1009,359 @@ onUnmounted(() => {
 
 <style scoped>
 .ajiley-page {
-  background: radial-gradient(circle at center, #0e2a6b 0%, #061336 100%);
-  min-height: 100vh;
+  background:
+    radial-gradient(circle at 50% 15%, rgba(245, 158, 11, 0.14), transparent 45%),
+    radial-gradient(circle at 50% 65%, #12357a 0%, #061233 72%, #03091c 100%);
+  min-height: 100dvh;
   width: 100%;
+  padding: env(safe-area-inset-top, 6px) 6px env(safe-area-inset-bottom, 6px);
+  overflow-x: hidden;
+  user-select: none;
+  -webkit-user-select: none;
 }
 
-.game-container {
-  background: rgba(15, 35, 95, 0.85);
-  backdrop-filter: blur(10px);
-  border: 1px solid rgba(255, 255, 255, 0.12);
+.game-shell {
+  width: 100%;
+  max-width: 760px;
+  min-height: calc(100dvh - 12px);
+  background: linear-gradient(180deg, rgba(16, 36, 92, 0.95) 0%, rgba(8, 20, 56, 0.97) 100%);
+  border: 1px solid rgba(251, 191, 36, 0.28);
   border-radius: 16px;
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6);
-  width: 95vw !important;
-  margin: 0 auto;
-}
-
-.status-banner {
-  width: 100%;
-  background: rgba(0, 0, 0, 0.35);
-  border-left: 3px solid #ffb300;
-  border-radius: 0 6px 6px 0;
-  font-weight: 400;
-  font-size: 12px;
-}
-
-.game-table-felt {
-  width: 100%;
-  background: radial-gradient(circle, #105c47 0%, #063024 100%);
-  border: 3px solid rgba(212, 175, 55, 0.35);
-  border-radius: 14px;
+  padding: 8px 10px 10px;
+  gap: 6px;
   box-shadow:
-    inset 0 4px 15px rgba(0, 0, 0, 0.8),
-    0 6px 18px rgba(0, 0, 0, 0.4);
+    0 18px 40px rgba(0, 0, 0, 0.65),
+    inset 0 1px 0 rgba(255, 255, 255, 0.12);
 }
 
-.score-grid-box {
-  position: absolute;
-  top: 10px;
-  left: 10px;
-  background: rgba(0, 0, 0, 0.75);
-  border: 1px solid rgba(212, 175, 55, 0.5);
-  border-radius: 6px;
-  padding: 4px 6px;
-  z-index: 10;
-}
-
-.table-pot-display-top {
-  position: absolute;
-  top: 10px;
-  right: 10px;
-  background: rgba(0, 0, 0, 0.75);
-  border: 1px solid rgba(255, 193, 7, 0.6);
-  border-radius: 6px;
-  z-index: 10;
-}
-
-.ajiley-alert-box {
-  background: rgba(255, 193, 7, 0.2);
-  border: 2px solid #ffd700;
+.top-title-bar {
+  background: rgba(2, 6, 23, 0.72);
+  border: 1px solid rgba(251, 191, 36, 0.28);
   border-radius: 10px;
+  padding: 5px 10px;
+  gap: 8px;
+}
+
+.game-main-title {
+  font-size: clamp(13px, 2.2vw, 16px);
+  font-weight: 800;
+  line-height: 1.2;
+  color: #fef08a;
+  letter-spacing: 0.02em;
+}
+
+.min-w-0 {
+  min-width: 0;
+}
+
+.shrink-0 {
+  flex-shrink: 0;
+}
+
+.top-hud {
+  gap: 8px;
+}
+
+.score-panel {
+  background: rgba(3, 10, 28, 0.8);
+  border: 1px solid rgba(251, 191, 36, 0.36);
+  border-radius: 10px;
+  padding: 4px 6px;
+  min-width: 0;
+}
+
+.score-table {
   width: 100%;
-  max-width: 450px;
-  animation: ajileyPulse 1s infinite alternate;
+  font-size: 11px;
+  border-collapse: collapse;
+  color: #f8fafc;
 }
 
-@keyframes ajileyPulse {
-  0% {
-    box-shadow: 0 0 10px rgba(255, 215, 0, 0.4);
-  }
-  100% {
-    box-shadow: 0 0 25px rgba(255, 215, 0, 0.8);
-  }
+.score-table th {
+  color: #fbbf24;
+  font-weight: 700;
+  padding: 2px 4px;
+  text-align: center;
+  border-bottom: 1px solid rgba(251, 191, 36, 0.25);
 }
 
-.table-card-back-compact {
-  width: 58px;
-  height: 78px;
-  background: linear-gradient(135deg, #1565c0 0%, #0d47a1 100%);
-  border-radius: 8px;
-  border: 2px solid rgba(255, 255, 255, 0.3);
-  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.4);
+.score-table td {
+  padding: 2px 4px;
+  text-align: center;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
 }
 
-.player-card-compact {
-  position: relative;
-  width: 64px;
-  height: 86px;
-  background-color: #ffffff;
-  border-radius: 8px;
-  cursor: pointer;
+.score-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.player-name-cell {
+  text-align: left !important;
+  color: #e2e8f0;
+  white-space: nowrap;
+}
+
+.total-cell {
+  color: #fde68a;
+  background: rgba(251, 191, 36, 0.1);
+}
+
+.pot-and-meta {
+  flex-shrink: 0;
+}
+
+.pot-pill {
+  background: linear-gradient(135deg, rgba(120, 53, 15, 0.94), rgba(69, 26, 3, 0.96));
+  border: 1px solid rgba(251, 191, 36, 0.65);
+  border-radius: 999px;
+  padding: 5px 11px;
+}
+
+.pot-label {
+  font-size: 11px;
+  font-weight: 700;
+  color: #fcd34d;
+  text-transform: uppercase;
+}
+
+.pot-value {
+  font-size: 12px;
+  font-weight: 800;
+  color: #ffffff;
+}
+
+.hand-badge {
+  font-size: 10px;
+  font-weight: 700;
+  color: #fbbf24;
+  background: rgba(251, 191, 36, 0.16);
+  border: 1px solid rgba(251, 191, 36, 0.35);
+  padding: 2px 8px;
+  border-radius: 999px;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.controls-bar {
+  gap: 6px;
+}
+
+.chips-row {
+  gap: 6px;
+}
+
+.chip-pill {
+  background: rgba(3, 10, 28, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  border-radius: 999px;
+  padding: 4px 10px;
+  font-size: 11px;
+  color: #e2e8f0;
+  min-width: 0;
+}
+
+.toolbar-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+  width: 100%;
+}
+
+.touch-btn {
+  min-height: 40px;
+  border-radius: 10px !important;
+  font-size: 11px !important;
+  padding: 4px 8px !important;
+  touch-action: manipulation;
+}
+
+.toolbar-btn :deep(.q-btn__content) {
+  flex-wrap: nowrap;
+  white-space: nowrap;
   overflow: hidden;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
-  border: 2px solid transparent;
+  text-overflow: ellipsis;
+}
+
+.status-ribbon {
+  background: rgba(2, 6, 23, 0.72);
+  border: 1px solid rgba(251, 191, 36, 0.28);
+  border-left: 4px solid #fbbf24;
+  border-radius: 8px;
+  padding: 5px 8px;
+  gap: 8px;
+}
+
+.status-text {
+  font-size: 12px;
+  font-weight: 600;
+  color: #fde68a;
+  line-height: 1.25;
+}
+
+.phase-tag {
+  font-size: 10px;
+  font-weight: 800;
+  text-transform: uppercase;
+  color: #0f172a;
+  background: #fbbf24;
+  padding: 2px 8px;
+  border-radius: 999px;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.table-felt {
+  position: relative;
+  width: 100%;
+  flex: 1 1 auto;
+  padding: 10px 8px;
+  background: radial-gradient(
+    ellipse at center,
+    rgba(22, 118, 90, 0.96) 0%,
+    rgba(9, 63, 47, 0.98) 68%,
+    rgba(4, 34, 25, 1) 100%
+  );
+  border: 3px solid rgba(212, 175, 55, 0.5);
+  border-radius: 16px;
+  box-shadow:
+    inset 0 0 36px rgba(0, 0, 0, 0.55),
+    inset 0 0 0 2px rgba(255, 255, 255, 0.06);
+}
+
+.ajiley-banner {
+  background: linear-gradient(
+    90deg,
+    rgba(245, 158, 11, 0.25),
+    rgba(251, 191, 36, 0.42),
+    rgba(245, 158, 11, 0.25)
+  );
+  border: 1.5px solid #fde047;
+  border-radius: 10px;
+  padding: 6px 10px;
+  width: 100%;
+  max-width: 460px;
+  animation: ajileyPulse 1.1s infinite alternate;
+}
+
+.ajiley-banner-title {
+  font-size: 14px;
+  font-weight: 900;
+  color: #fef08a;
+  letter-spacing: 0.06em;
+}
+
+.ajiley-banner-sub {
+  font-size: 12px;
+  font-weight: 600;
+  color: #ffffff;
+}
+
+.hand-zone {
+  width: 100%;
+}
+
+.zone-label {
+  font-size: 11px;
+  font-weight: 700;
+  color: #bae6fd;
+  letter-spacing: 0.03em;
+  margin-bottom: 6px;
+  text-align: center;
+}
+
+.swap-hint {
+  color: #fde047;
+}
+
+.cards-row {
+  width: 100%;
+  gap: clamp(4px, 1.5vw, 10px);
+}
+
+.card-slot {
+  position: relative;
+  aspect-ratio: 3 / 4;
+  border-radius: 9px;
+  overflow: hidden;
+  padding: 0;
+  flex-shrink: 1;
   transition:
-    transform 0.2s ease,
-    border-color 0.2s ease;
+    transform 0.16s ease,
+    box-shadow 0.16s ease,
+    border-color 0.16s ease;
 }
 
-.player-card-compact:hover:not(.disabled-card) {
-  transform: translateY(-6px) scale(1.02);
+.card-back {
+  width: clamp(46px, 15vw, 64px);
+  background: linear-gradient(145deg, #1d4ed8 0%, #1e3a8a 100%);
+  border: 2px solid rgba(253, 230, 138, 0.58);
+  box-shadow: 0 5px 12px rgba(0, 0, 0, 0.45);
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
-.selected-card {
-  border-color: #ffc107 !important;
-  transform: translateY(-8px);
-  box-shadow: 0 0 10px rgba(255, 193, 7, 0.8);
+.card-back-pattern {
+  width: calc(100% - 8px);
+  height: calc(100% - 8px);
+  border: 1px dashed rgba(253, 230, 138, 0.55);
+  border-radius: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
-.disabled-card {
+.card-back-emblem {
+  font-size: 13px;
+  font-weight: 900;
+  color: rgba(254, 240, 138, 0.88);
+}
+
+.card-face {
+  width: clamp(54px, 17.2vw, 74px);
+  background-color: #ffffff;
+  border: 2px solid rgba(255, 255, 255, 0.9);
+  box-shadow: 0 6px 14px rgba(0, 0, 0, 0.5);
+}
+
+.player-card {
+  appearance: none;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.player-card:hover:not(.is-disabled) {
+  transform: translateY(-6px);
+}
+
+.player-card.is-selected {
+  transform: translateY(-10px);
+  border-color: #fbbf24;
+  box-shadow:
+    0 0 0 2px rgba(251, 191, 36, 0.5),
+    0 12px 20px rgba(0, 0, 0, 0.65);
+}
+
+.player-card.is-disabled {
   cursor: default;
+}
+
+.selected-badge {
+  position: absolute;
+  top: 3px;
+  right: 3px;
+  width: 18px;
+  height: 18px;
+  border-radius: 999px;
+  background: #f59e0b;
+  color: #0f172a;
+  font-size: 11px;
+  font-weight: 900;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.5);
 }
 
 .atlas-img {
@@ -1136,135 +1374,182 @@ onUnmounted(() => {
   pointer-events: none;
 }
 
-.game-chip {
-  background: rgba(0, 0, 0, 0.4) !important;
-  color: #fff !important;
-  border: 1px solid rgba(255, 255, 255, 0.15);
-  font-weight: 400;
-  font-size: 11px;
+.center-stage {
+  min-height: 76px;
+  padding: 4px 0;
 }
 
-.action-btn {
-  width: 105px;
-  font-size: 10px;
-  border-radius: 6px;
-}
-
-.results-table-banner {
-  background: rgba(0, 0, 0, 0.92);
-  border: 2px solid rgba(212, 175, 55, 0.8);
-  border-radius: 12px;
+.bet-actions-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
   width: 100%;
-  max-width: 400px;
-  box-shadow: 0 8px 25px rgba(0, 0, 0, 0.9);
+  max-width: 480px;
 }
 
-.win-hand-box {
+.bet-btn {
+  min-height: 44px;
+  font-size: 12px !important;
+}
+
+.thinking-pill {
+  background: rgba(2, 6, 23, 0.82);
+  border: 1px solid rgba(251, 191, 36, 0.45);
+  border-radius: 999px;
+  padding: 8px 16px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #fde68a;
+}
+
+.discard-bar {
+  background: rgba(2, 6, 23, 0.78);
+  border: 1px solid rgba(253, 224, 71, 0.38);
+  border-radius: 12px;
+  padding: 8px 12px;
+  gap: 8px;
+  width: 100%;
+  max-width: 420px;
+}
+
+.discard-hint {
+  font-size: 12px;
+  font-weight: 600;
+  color: #fef08a;
+}
+
+.discard-cta {
+  width: 100%;
+  min-height: 42px;
+}
+
+.result-card {
+  width: 100%;
+  max-width: 430px;
+  padding: 10px 12px;
+  gap: 6px;
+  background: rgba(3, 10, 28, 0.95);
+  border: 2px solid rgba(251, 191, 36, 0.78);
+  border-radius: 14px;
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.75);
+}
+
+.result-card.is-win {
+  border-color: #fbbf24;
   animation: winGlowPulse 1.3s infinite alternate;
-  border-color: #ffd700 !important;
 }
 
-.win-glow-box {
-  animation: winGlowPulse 1.5s infinite alternate;
-}
-
-.win-glory-box {
+.result-card.is-glory {
+  border-color: #2dd4bf;
+  background: radial-gradient(circle, rgba(19, 78, 74, 0.96) 0%, rgba(4, 24, 28, 0.98) 100%);
   animation: winGloryPulse 1.2s infinite alternate;
-  background: radial-gradient(circle, rgba(20, 60, 40, 0.95) 0%, rgba(5, 20, 15, 0.95) 100%);
-  border: 3px solid #00ffcc !important;
+}
+
+.result-title {
+  font-size: 14px;
+  font-weight: 800;
+  color: #fbbf24;
+  letter-spacing: 0.04em;
+}
+
+.result-body {
+  font-size: 12px;
+  line-height: 1.45;
+  color: #f1f5f9;
+  white-space: pre-line;
+}
+
+.result-cta {
+  min-width: 170px;
+  min-height: 42px;
+}
+
+.rules-dialog {
+  width: 94vw;
+  max-width: 480px;
+  background: #0b1838 !important;
+  border: 1px solid rgba(251, 191, 36, 0.35);
+  border-radius: 16px;
+}
+
+.rules-scroll {
+  max-height: 64dvh;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.rule-line {
+  line-height: 1.45;
+  padding: 6px 10px;
+  background: rgba(255, 255, 255, 0.05);
+  border-radius: 8px;
+}
+
+@keyframes ajileyPulse {
+  0% {
+    box-shadow: 0 0 10px rgba(251, 191, 36, 0.35);
+  }
+  100% {
+    box-shadow: 0 0 22px rgba(251, 191, 36, 0.75);
+  }
 }
 
 @keyframes winGloryPulse {
   0% {
-    box-shadow:
-      0 0 20px rgba(0, 255, 204, 0.6),
-      inset 0 0 15px rgba(0, 255, 204, 0.3);
-    border-color: rgba(0, 255, 204, 0.8);
+    box-shadow: 0 0 18px rgba(45, 212, 191, 0.55);
   }
   100% {
-    box-shadow:
-      0 0 45px rgba(0, 255, 204, 1),
-      inset 0 0 25px rgba(0, 255, 204, 0.7);
-    border-color: #00ffcc;
+    box-shadow: 0 0 36px rgba(45, 212, 191, 0.95);
   }
 }
 
 @keyframes winGlowPulse {
   0% {
-    box-shadow:
-      0 0 15px rgba(255, 215, 0, 0.6),
-      inset 0 0 10px rgba(255, 215, 0, 0.3);
-    border-color: rgba(255, 215, 0, 0.8);
+    box-shadow: 0 0 14px rgba(251, 191, 36, 0.5);
   }
   100% {
-    box-shadow:
-      0 0 35px rgba(255, 215, 0, 0.9),
-      inset 0 0 20px rgba(255, 215, 0, 0.6);
-    border-color: #ffd700;
+    box-shadow: 0 0 30px rgba(251, 191, 36, 0.85);
   }
-}
-
-.score-table {
-  font-size: 10px;
-  border-collapse: collapse;
-  color: #fff;
-}
-
-.score-table th,
-.score-table td {
-  padding: 1px 4px;
-  text-align: center;
-  border: 1px solid rgba(255, 255, 255, 0.15);
-}
-
-.dialog-effect {
-  background: rgba(13, 27, 75, 0.95) !important;
-  backdrop-filter: blur(12px);
-  border-radius: 14px;
-  border: 1px solid rgba(255, 255, 255, 0.15);
 }
 
 @media (max-width: 599px) {
-  .game-container {
-    padding: 8px !important;
-    padding-top: 45px !important;
+  .toolbar-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  .score-grid-box {
-    top: 6px;
-    left: 6px;
-    transform: scale(0.9);
-    transform-origin: top left;
+  .bet-actions-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  .table-pot-display-top {
-    top: 6px;
-    right: 6px;
-    transform: scale(0.9);
-    transform-origin: top right;
+  .bet-btn-fold {
+    grid-column: 1 / -1;
   }
+}
 
-  .top-header-section {
-    margin-top: 15px;
-  }
-
-  .player-card-compact {
-    width: 54px;
-    height: 74px;
-  }
-
-  .table-card-back-compact {
-    width: 48px;
-    height: 64px;
-  }
-
-  .action-buttons-group {
+@media (max-height: 500px) and (orientation: landscape) {
+  .game-shell {
+    padding: 6px 8px;
     gap: 4px;
   }
 
-  .action-buttons-group .q-btn {
-    font-size: 9px !important;
-    padding: 4px 8px !important;
+  .toolbar-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .touch-btn {
+    min-height: 34px;
+  }
+
+  .table-felt {
+    padding: 6px;
+  }
+
+  .card-back {
+    width: 42px;
+  }
+
+  .card-face {
+    width: 48px;
   }
 }
 </style>
