@@ -1,14 +1,14 @@
 <template>
   <div class="fullscreen error-not-found-bg text-white text-center q-pa-md flex flex-center">
     <div>
-      <div style="font-size: 30vh; line-height: 1" class="text-amber-4 text-weight-bold">404</div>
+      <div class="error-code text-amber-4 text-weight-bold">404</div>
 
-      <div class="text-h5 q-mt-md" style="opacity: 0.85">
+      <div class="text-h6 text-sm-h5 q-mt-md" style="opacity: 0.85">
         {{ copy.message }}
       </div>
 
       <q-btn
-        class="q-mt-xl text-weight-bold"
+        class="q-mt-lg error-btn text-weight-bold"
         color="amber-6"
         text-color="dark"
         unelevated
@@ -63,5 +63,18 @@ function goHome(): void {
 <style scoped>
 .error-not-found-bg {
   background: radial-gradient(circle at center, #0e2a6b 0%, #061336 100%);
+  overflow: hidden;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.error-code {
+  font-size: clamp(4.5rem, 22vh, 14rem);
+  line-height: 1;
+}
+
+.error-btn {
+  min-height: 44px;
+  padding: 0 24px;
+  touch-action: manipulation;
 }
 </style>

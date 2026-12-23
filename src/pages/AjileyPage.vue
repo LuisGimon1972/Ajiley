@@ -4,7 +4,7 @@
       <!-- Título Superior -->
       <div class="top-title-bar row items-center justify-between no-wrap">
         <div class="row items-center no-wrap min-w-0">
-          <q-icon name="style" color="amber-4" size="18px" class="q-mr-xs shrink-0" />
+          <q-icon name="style" color="amber-4" size="16px" class="q-mr-xs shrink-0" />
           <h1 class="game-main-title ellipsis q-ma-none">{{ t.gameTitle }}</h1>
         </div>
         <span class="hand-badge">
@@ -13,7 +13,7 @@
       </div>
 
       <!-- Barra Superior: Placar e Pozo -->
-      <header class="top-hud row items-stretch justify-between">
+      <header class="top-hud row items-center justify-between no-wrap">
         <div class="score-panel col">
           <table class="score-table">
             <thead>
@@ -57,30 +57,23 @@
 
         <div class="pot-and-meta column justify-center items-end">
           <div class="pot-pill row items-center no-wrap">
-            <q-icon name="monetization_on" color="amber-4" size="16px" class="q-mr-xs" />
+            <q-icon name="monetization_on" color="amber-4" size="14px" class="q-mr-xs" />
             <span class="pot-label">{{ t.pot }}:</span>
-            <span class="pot-value q-ml-xs">{{ pote }} {{ t.chipsUnit }}</span>
+            <span class="pot-value q-ml-xs">{{ pote }}</span>
+          </div>
+          <div class="chips-mini row items-center no-wrap">
+            <span class="chip-mini"
+              >{{ t.you }}: <b>{{ fichasHumano }}</b></span
+            >
+            <span class="chip-mini"
+              >{{ t.ai }}: <b>{{ fichasIA }}</b></span
+            >
           </div>
         </div>
       </header>
 
-      <!-- Fichas e Ações Principais -->
-      <section class="controls-bar column">
-        <div class="chips-row row items-center justify-between no-wrap">
-          <div class="chip-pill col row items-center justify-center no-wrap">
-            <q-icon name="person" color="amber-4" size="15px" class="q-mr-xs" />
-            <span class="ellipsis"
-              >{{ t.yourChips }}: <b>{{ fichasHumano }}</b></span
-            >
-          </div>
-          <div class="chip-pill col row items-center justify-center no-wrap">
-            <q-icon name="smart_toy" color="cyan-3" size="15px" class="q-mr-xs" />
-            <span class="ellipsis"
-              >{{ t.aiChips }}: <b>{{ fichasIA }}</b></span
-            >
-          </div>
-        </div>
-
+      <!-- Ações Principais -->
+      <section class="controls-bar">
         <div class="toolbar-grid">
           <q-btn
             color="amber-5"
@@ -124,7 +117,7 @@
 
       <!-- Banner de Status -->
       <div class="status-ribbon row items-center justify-between no-wrap">
-        <span class="status-text">{{ mensagemStatus }}</span>
+        <span class="status-text ellipsis">{{ mensagemStatus }}</span>
         <span class="phase-tag">{{ faseAtualTexto }}</span>
       </div>
 
@@ -250,7 +243,7 @@
             </div>
 
             <div v-else-if="turnoAguardandoIA" class="thinking-pill row items-center">
-              <q-spinner-dots color="amber-4" size="20px" class="q-mr-xs" />
+              <q-spinner-dots color="amber-4" size="18px" class="q-mr-xs" />
               <span>{{ t.aiThinking }}</span>
             </div>
 
@@ -346,6 +339,19 @@ import confetti from 'canvas-confetti';
 import { useGamealia } from '../composables/useGamealia';
 import { useAjileySound } from '../composables/useAjileySound';
 import { AJILEY_LOCALE_COPY, type AjileyLocaleCopy } from '../i18n/ajiley';
+
+interface ConfettiBurstOptions {
+  particleCount: number;
+  angle: number;
+  spread: number;
+  origin: { x: number; y: number };
+  colors: string[];
+}
+
+const fireConfetti = (opts: ConfettiBurstOptions): void => {
+  const fn = confetti as unknown as (options: ConfettiBurstOptions) => unknown;
+  void fn(opts);
+};
 
 const cartasAtlasSrc = `${import.meta.env.BASE_URL}images/cartasTruco.png`.replace(
   /([^:]\/)\/+/g,
@@ -606,14 +612,14 @@ const triggerWinEffects = (intensity: 'hand' | 'match' = 'match') => {
       return;
     }
 
-    confetti({
+    fireConfetti({
       particleCount,
       angle: 60,
       spread: 75,
       origin: { x: 0, y: 0.7 },
       colors: ['#ffd700', '#ff4500', '#00ffcc', '#ffffff', '#ff69b4'],
     });
-    confetti({
+    fireConfetti({
       particleCount,
       angle: 120,
       spread: 75,
@@ -1012,23 +1018,28 @@ onUnmounted(() => {
   background:
     radial-gradient(circle at 50% 15%, rgba(245, 158, 11, 0.14), transparent 45%),
     radial-gradient(circle at 50% 65%, #12357a 0%, #061233 72%, #03091c 100%);
-  min-height: 100dvh;
+  height: 100dvh;
+  max-height: 100dvh;
   width: 100%;
-  padding: env(safe-area-inset-top, 6px) 6px env(safe-area-inset-bottom, 6px);
-  overflow-x: hidden;
+  padding: env(safe-area-inset-top, 4px) 6px env(safe-area-inset-bottom, 6px);
+  overflow: hidden;
+  box-sizing: border-box;
   user-select: none;
   -webkit-user-select: none;
 }
 
 .game-shell {
   width: 100%;
-  max-width: 760px;
-  min-height: calc(100dvh - 12px);
+  max-width: 820px;
+  height: 100%;
+  max-height: 100%;
+  min-height: 0;
   background: linear-gradient(180deg, rgba(16, 36, 92, 0.95) 0%, rgba(8, 20, 56, 0.97) 100%);
   border: 1px solid rgba(251, 191, 36, 0.28);
-  border-radius: 16px;
-  padding: 8px 10px 10px;
-  gap: 6px;
+  border-radius: 14px;
+  padding: 6px 8px 8px;
+  gap: 4px;
+  overflow: hidden;
   box-shadow:
     0 18px 40px rgba(0, 0, 0, 0.65),
     inset 0 1px 0 rgba(255, 255, 255, 0.12);
@@ -1037,15 +1048,16 @@ onUnmounted(() => {
 .top-title-bar {
   background: rgba(2, 6, 23, 0.72);
   border: 1px solid rgba(251, 191, 36, 0.28);
-  border-radius: 10px;
-  padding: 5px 10px;
-  gap: 8px;
+  border-radius: 8px;
+  padding: 3px 8px;
+  gap: 6px;
+  flex: 0 0 auto;
 }
 
 .game-main-title {
-  font-size: clamp(13px, 2.2vw, 16px);
+  font-size: clamp(12px, 2vw, 15px);
   font-weight: 800;
-  line-height: 1.2;
+  line-height: 1.15;
   color: #fef08a;
   letter-spacing: 0.02em;
 }
@@ -1059,36 +1071,37 @@ onUnmounted(() => {
 }
 
 .top-hud {
-  gap: 8px;
+  gap: 6px;
+  flex: 0 0 auto;
 }
 
 .score-panel {
   background: rgba(3, 10, 28, 0.8);
   border: 1px solid rgba(251, 191, 36, 0.36);
-  border-radius: 10px;
-  padding: 4px 6px;
+  border-radius: 8px;
+  padding: 2px 5px;
   min-width: 0;
 }
 
 .score-table {
   width: 100%;
-  font-size: 11px;
+  font-size: 10px;
   border-collapse: collapse;
   color: #f8fafc;
+}
+
+.score-table th,
+.score-table td {
+  padding: 1px 3px;
+  text-align: center;
+  line-height: 1.15;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
 }
 
 .score-table th {
   color: #fbbf24;
   font-weight: 700;
-  padding: 2px 4px;
-  text-align: center;
   border-bottom: 1px solid rgba(251, 191, 36, 0.25);
-}
-
-.score-table td {
-  padding: 2px 4px;
-  text-align: center;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
 }
 
 .score-table tbody tr:last-child td {
@@ -1108,26 +1121,40 @@ onUnmounted(() => {
 
 .pot-and-meta {
   flex-shrink: 0;
+  gap: 3px;
 }
 
 .pot-pill {
   background: linear-gradient(135deg, rgba(120, 53, 15, 0.94), rgba(69, 26, 3, 0.96));
   border: 1px solid rgba(251, 191, 36, 0.65);
   border-radius: 999px;
-  padding: 5px 11px;
+  padding: 2px 9px;
+  font-size: 10px;
 }
 
 .pot-label {
-  font-size: 11px;
   font-weight: 700;
   color: #fcd34d;
   text-transform: uppercase;
 }
 
 .pot-value {
-  font-size: 12px;
   font-weight: 800;
   color: #ffffff;
+}
+
+.chips-mini {
+  gap: 4px;
+  font-size: 10px;
+  color: #cbd5e1;
+}
+
+.chip-mini {
+  background: rgba(3, 10, 28, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 999px;
+  padding: 1px 7px;
+  white-space: nowrap;
 }
 
 .hand-badge {
@@ -1136,42 +1163,28 @@ onUnmounted(() => {
   color: #fbbf24;
   background: rgba(251, 191, 36, 0.16);
   border: 1px solid rgba(251, 191, 36, 0.35);
-  padding: 2px 8px;
+  padding: 1px 7px;
   border-radius: 999px;
   white-space: nowrap;
   flex-shrink: 0;
 }
 
 .controls-bar {
-  gap: 6px;
-}
-
-.chips-row {
-  gap: 6px;
-}
-
-.chip-pill {
-  background: rgba(3, 10, 28, 0.72);
-  border: 1px solid rgba(255, 255, 255, 0.15);
-  border-radius: 999px;
-  padding: 4px 10px;
-  font-size: 11px;
-  color: #e2e8f0;
-  min-width: 0;
+  flex: 0 0 auto;
 }
 
 .toolbar-grid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 6px;
+  gap: 4px;
   width: 100%;
 }
 
 .touch-btn {
-  min-height: 40px;
-  border-radius: 10px !important;
-  font-size: 11px !important;
-  padding: 4px 8px !important;
+  min-height: 32px;
+  border-radius: 8px !important;
+  font-size: 10.5px !important;
+  padding: 2px 6px !important;
   touch-action: manipulation;
 }
 
@@ -1185,26 +1198,27 @@ onUnmounted(() => {
 .status-ribbon {
   background: rgba(2, 6, 23, 0.72);
   border: 1px solid rgba(251, 191, 36, 0.28);
-  border-left: 4px solid #fbbf24;
-  border-radius: 8px;
-  padding: 5px 8px;
-  gap: 8px;
+  border-left: 3px solid #fbbf24;
+  border-radius: 7px;
+  padding: 3px 8px;
+  gap: 6px;
+  flex: 0 0 auto;
 }
 
 .status-text {
-  font-size: 12px;
+  font-size: 11px;
   font-weight: 600;
   color: #fde68a;
-  line-height: 1.25;
+  line-height: 1.2;
 }
 
 .phase-tag {
-  font-size: 10px;
+  font-size: 9px;
   font-weight: 800;
   text-transform: uppercase;
   color: #0f172a;
   background: #fbbf24;
-  padding: 2px 8px;
+  padding: 1px 7px;
   border-radius: 999px;
   white-space: nowrap;
   flex-shrink: 0;
@@ -1214,15 +1228,17 @@ onUnmounted(() => {
   position: relative;
   width: 100%;
   flex: 1 1 auto;
-  padding: 10px 8px;
+  min-height: 0;
+  padding: 6px 8px;
+  overflow: hidden;
   background: radial-gradient(
     ellipse at center,
     rgba(22, 118, 90, 0.96) 0%,
     rgba(9, 63, 47, 0.98) 68%,
     rgba(4, 34, 25, 1) 100%
   );
-  border: 3px solid rgba(212, 175, 55, 0.5);
-  border-radius: 16px;
+  border: 2px solid rgba(212, 175, 55, 0.5);
+  border-radius: 14px;
   box-shadow:
     inset 0 0 36px rgba(0, 0, 0, 0.55),
     inset 0 0 0 2px rgba(255, 255, 255, 0.06);
@@ -1236,36 +1252,38 @@ onUnmounted(() => {
     rgba(245, 158, 11, 0.25)
   );
   border: 1.5px solid #fde047;
-  border-radius: 10px;
-  padding: 6px 10px;
+  border-radius: 8px;
+  padding: 4px 8px;
   width: 100%;
-  max-width: 460px;
+  max-width: 440px;
   animation: ajileyPulse 1.1s infinite alternate;
 }
 
 .ajiley-banner-title {
-  font-size: 14px;
+  font-size: 12px;
   font-weight: 900;
   color: #fef08a;
   letter-spacing: 0.06em;
 }
 
 .ajiley-banner-sub {
-  font-size: 12px;
+  font-size: 11px;
   font-weight: 600;
   color: #ffffff;
 }
 
 .hand-zone {
   width: 100%;
+  flex: 0 0 auto;
+  min-height: 0;
 }
 
 .zone-label {
-  font-size: 11px;
+  font-size: 10px;
   font-weight: 700;
   color: #bae6fd;
   letter-spacing: 0.03em;
-  margin-bottom: 6px;
+  margin-bottom: 3px;
   text-align: center;
 }
 
@@ -1275,24 +1293,26 @@ onUnmounted(() => {
 
 .cards-row {
   width: 100%;
-  gap: clamp(4px, 1.5vw, 10px);
+  gap: clamp(3px, 1vw, 8px);
 }
 
 .card-slot {
   position: relative;
   aspect-ratio: 3 / 4;
-  border-radius: 9px;
+  height: clamp(62px, 15.5dvh, 108px);
+  width: auto;
+  max-width: 18vw;
+  border-radius: 8px;
   overflow: hidden;
   padding: 0;
   flex-shrink: 1;
   transition:
-    transform 0.16s ease,
-    box-shadow 0.16s ease,
-    border-color 0.16s ease;
+    transform 0.14s ease,
+    box-shadow 0.14s ease,
+    border-color 0.14s ease;
 }
 
 .card-back {
-  width: clamp(46px, 15vw, 64px);
   background: linear-gradient(145deg, #1d4ed8 0%, #1e3a8a 100%);
   border: 2px solid rgba(253, 230, 138, 0.58);
   box-shadow: 0 5px 12px rgba(0, 0, 0, 0.45);
@@ -1302,23 +1322,22 @@ onUnmounted(() => {
 }
 
 .card-back-pattern {
-  width: calc(100% - 8px);
-  height: calc(100% - 8px);
+  width: calc(100% - 6px);
+  height: calc(100% - 6px);
   border: 1px dashed rgba(253, 230, 138, 0.55);
-  border-radius: 6px;
+  border-radius: 5px;
   display: flex;
   align-items: center;
   justify-content: center;
 }
 
 .card-back-emblem {
-  font-size: 13px;
+  font-size: 12px;
   font-weight: 900;
   color: rgba(254, 240, 138, 0.88);
 }
 
 .card-face {
-  width: clamp(54px, 17.2vw, 74px);
   background-color: #ffffff;
   border: 2px solid rgba(255, 255, 255, 0.9);
   box-shadow: 0 6px 14px rgba(0, 0, 0, 0.5);
@@ -1332,15 +1351,15 @@ onUnmounted(() => {
 }
 
 .player-card:hover:not(.is-disabled) {
-  transform: translateY(-6px);
+  transform: translateY(-5px);
 }
 
 .player-card.is-selected {
-  transform: translateY(-10px);
+  transform: translateY(-6px);
   border-color: #fbbf24;
   box-shadow:
-    0 0 0 2px rgba(251, 191, 36, 0.5),
-    0 12px 20px rgba(0, 0, 0, 0.65);
+    0 0 0 2px rgba(251, 191, 36, 0.55),
+    0 10px 18px rgba(0, 0, 0, 0.65);
 }
 
 .player-card.is-disabled {
@@ -1349,14 +1368,14 @@ onUnmounted(() => {
 
 .selected-badge {
   position: absolute;
-  top: 3px;
-  right: 3px;
-  width: 18px;
-  height: 18px;
+  top: 2px;
+  right: 2px;
+  width: 16px;
+  height: 16px;
   border-radius: 999px;
   background: #f59e0b;
   color: #0f172a;
-  font-size: 11px;
+  font-size: 10px;
   font-weight: 900;
   display: flex;
   align-items: center;
@@ -1375,29 +1394,30 @@ onUnmounted(() => {
 }
 
 .center-stage {
-  min-height: 76px;
-  padding: 4px 0;
+  min-height: 0;
+  flex: 1 1 auto;
+  padding: 2px 0;
 }
 
 .bet-actions-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 8px;
+  gap: 6px;
   width: 100%;
-  max-width: 480px;
+  max-width: 460px;
 }
 
 .bet-btn {
-  min-height: 44px;
-  font-size: 12px !important;
+  min-height: 36px;
+  font-size: 11px !important;
 }
 
 .thinking-pill {
   background: rgba(2, 6, 23, 0.82);
   border: 1px solid rgba(251, 191, 36, 0.45);
   border-radius: 999px;
-  padding: 8px 16px;
-  font-size: 12px;
+  padding: 6px 14px;
+  font-size: 11px;
   font-weight: 600;
   color: #fde68a;
 }
@@ -1405,32 +1425,32 @@ onUnmounted(() => {
 .discard-bar {
   background: rgba(2, 6, 23, 0.78);
   border: 1px solid rgba(253, 224, 71, 0.38);
-  border-radius: 12px;
-  padding: 8px 12px;
-  gap: 8px;
+  border-radius: 10px;
+  padding: 6px 10px;
+  gap: 6px;
   width: 100%;
-  max-width: 420px;
+  max-width: 400px;
 }
 
 .discard-hint {
-  font-size: 12px;
+  font-size: 11px;
   font-weight: 600;
   color: #fef08a;
 }
 
 .discard-cta {
   width: 100%;
-  min-height: 42px;
+  min-height: 36px;
 }
 
 .result-card {
   width: 100%;
-  max-width: 430px;
-  padding: 10px 12px;
-  gap: 6px;
+  max-width: 420px;
+  padding: 8px 10px;
+  gap: 4px;
   background: rgba(3, 10, 28, 0.95);
   border: 2px solid rgba(251, 191, 36, 0.78);
-  border-radius: 14px;
+  border-radius: 12px;
   box-shadow: 0 12px 28px rgba(0, 0, 0, 0.75);
 }
 
@@ -1446,22 +1466,22 @@ onUnmounted(() => {
 }
 
 .result-title {
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 800;
   color: #fbbf24;
   letter-spacing: 0.04em;
 }
 
 .result-body {
-  font-size: 12px;
-  line-height: 1.45;
+  font-size: 11px;
+  line-height: 1.35;
   color: #f1f5f9;
   white-space: pre-line;
 }
 
 .result-cta {
-  min-width: 170px;
-  min-height: 42px;
+  min-width: 150px;
+  min-height: 34px;
 }
 
 .rules-dialog {
@@ -1513,8 +1533,30 @@ onUnmounted(() => {
 }
 
 @media (max-width: 599px) {
+  .top-hud {
+    flex-wrap: wrap;
+  }
+
+  .pot-and-meta {
+    flex-direction: row !important;
+    width: 100%;
+    justify-content: space-between;
+    align-items: center !important;
+  }
+
   .toolbar-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .touch-btn {
+    min-height: 30px;
+    font-size: 9.5px !important;
+    padding: 2px 3px !important;
+  }
+
+  .card-slot {
+    height: clamp(54px, 14dvh, 92px);
+    max-width: 19vw;
   }
 
   .bet-actions-grid {
@@ -1528,8 +1570,8 @@ onUnmounted(() => {
 
 @media (max-height: 500px) and (orientation: landscape) {
   .game-shell {
-    padding: 6px 8px;
-    gap: 4px;
+    padding: 4px 6px;
+    gap: 3px;
   }
 
   .toolbar-grid {
@@ -1537,19 +1579,15 @@ onUnmounted(() => {
   }
 
   .touch-btn {
-    min-height: 34px;
+    min-height: 28px;
   }
 
   .table-felt {
-    padding: 6px;
+    padding: 4px 6px;
   }
 
-  .card-back {
-    width: 42px;
-  }
-
-  .card-face {
-    width: 48px;
+  .card-slot {
+    height: clamp(44px, 16dvh, 72px);
   }
 }
 </style>

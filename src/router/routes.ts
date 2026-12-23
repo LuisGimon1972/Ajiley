@@ -4,18 +4,24 @@ const routes: RouteRecordRaw[] = [
   {
     path: '/',
     component: () => import('layouts/MainLayout.vue'),
-    children: [{ path: '', component: () => import('pages/IndexPage.vue') }],
+    children: [
+      {
+        path: '',
+        component: () => import('pages/IndexPage.vue'),
+        meta: { isGame: true },
+      },
+      {
+        path: 'ajiley',
+        component: () => import('pages/AjileyPage.vue'),
+        meta: { isGame: true },
+      },
+    ],
   },
 
-  // Always leave this as last one,
-  // but you can also remove it
+  // Sempre por último
   {
     path: '/:catchAll(.*)*',
     component: () => import('pages/ErrorNotFound.vue'),
-  },
-  {
-    path: '/memory',
-    component: () => import('pages/AjileyPage.vue'),
   },
 ];
 

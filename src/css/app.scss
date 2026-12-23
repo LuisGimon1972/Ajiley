@@ -1,1 +1,95 @@
 // app global css in SCSS form
+html,
+body,
+#q-app {
+  height: 100dvh;
+  max-height: 100dvh;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.ajiley-page {
+  height: 100dvh;
+  max-height: 100dvh;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  padding: env(safe-area-inset-top, 4px) 8px env(safe-area-inset-bottom, 6px);
+  box-sizing: border-box;
+}
+
+.ajiley-shell {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: grid;
+  grid-template-rows: auto minmax(80px, 1fr) auto;
+  gap: 6px;
+}
+
+.ajiley-hud {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: clamp(0.68rem, 1.3vw, 0.84rem);
+}
+
+.ajiley-score-table {
+  max-height: 16dvh;
+  overflow-y: auto;
+  font-size: 0.72rem;
+
+  th,
+  td {
+    padding: 2px 6px !important;
+    line-height: 1.1;
+  }
+}
+
+.ajiley-actions .q-btn {
+  min-height: 30px;
+  padding: 2px 8px;
+  font-size: 0.72rem;
+  touch-action: manipulation;
+}
+
+.ajiley-table {
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.ajiley-hand {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: clamp(2px, 0.8vw, 8px);
+  max-height: 23dvh;
+  padding-bottom: 2px;
+}
+
+@media (max-width: 767px) and (orientation: portrait) {
+  .ajiley-shell {
+    grid-template-rows: auto minmax(64px, 1fr) auto;
+    gap: 4px;
+  }
+
+  .ajiley-score-table {
+    max-height: 12dvh;
+    font-size: 0.66rem;
+  }
+
+  .ajiley-hand {
+    max-height: 21dvh;
+    justify-content: flex-start;
+    overflow-x: auto;
+    padding-inline: 6px;
+    -webkit-overflow-scrolling: touch;
+  }
+}
